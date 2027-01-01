@@ -54,7 +54,7 @@ export function PlayerPhotoField({
       <input type="hidden" name="photoUrl" value={photoUrl} readOnly />
       <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/30 bg-muted/20">
         {photoUrl ? (
-          <Image src={photoUrl} alt={playerName} fill className="object-cover" sizes="96px" />
+          <Image src={photoUrl} unoptimized alt={playerName} fill className="object-cover" sizes="96px" />
         ) : (
           <Camera className="size-8 text-primary/70" strokeWidth={1.5} />
         )}

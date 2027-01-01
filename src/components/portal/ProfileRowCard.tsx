@@ -78,7 +78,7 @@ function ProfileRowPhoto({ photoUrl, name }: { photoUrl?: string | null; name: s
   return (
     <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/30 bg-muted/20 sm:size-16">
       {photoUrl ? (
-        <Image src={photoUrl} alt={name} fill className="object-cover" sizes="64px" />
+        <Image src={photoUrl} unoptimized alt={name} fill className="object-cover" sizes="64px" />
       ) : (
         <Camera className="size-6 text-primary/70 sm:size-7" strokeWidth={1.5} />
       )}

@@ -59,7 +59,7 @@ export function TeamRosterList({ teamId, teamName, players, teams }: Props) {
                     <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary/25 bg-muted/20">
                       {player.photo_url ? (
                         <Image
-                          src={player.photo_url}
+                          src={player.photo_url} unoptimized
                           alt={name}
                           fill
                           className="object-cover"

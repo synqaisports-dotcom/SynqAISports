@@ -26,6 +26,7 @@ import {
   teamSetupToDbPayload,
   type TeamTrainingSlot,
 } from '@/lib/team-setup';
+import { savePrivateFile } from '@/lib/private-files';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import type { ClubPracticedSport } from '@/lib/club-practiced-sports';
@@ -165,19 +166,7 @@ export async function uploadPlayerPhoto(
   const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${clubId}/players/${playerId || 'drafts'}/${Date.now()}.${ext}`;
 
-  const { error } = await supabase.storage.from('club-media').upload(path, file, {
-    cacheControl: '3600',
-    upsert: true,
-    contentType: file.type,
-  });
-
-  if (error) {
-    console.error('upload player photo', error);
-    return { ok: false, message: 'upload_error' };
-  }
-
-  const { data } = supabase.storage.from('club-media').getPublicUrl(path);
-  return { ok: true, url: data.publicUrl };
+  return savePrivateFile(supabase, path, file, file.type);
 }
 
 export async function uploadPlayerDocument(
@@ -199,19 +188,7 @@ export async function uploadPlayerDocument(
   const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
   const path = `${clubId}/players/${playerId || 'drafts'}/documents/${Date.now()}.${ext}`;
 
-  const { error } = await supabase.storage.from('club-media').upload(path, file, {
-    cacheControl: '3600',
-    upsert: true,
-    contentType: file.type,
-  });
-
-  if (error) {
-    console.error('upload player document', error);
-    return { ok: false, message: 'upload_error' };
-  }
-
-  const { data } = supabase.storage.from('club-media').getPublicUrl(path);
-  return { ok: true, url: data.publicUrl };
+  return savePrivateFile(supabase, path, file, file.type);
 }
 
 export async function updatePlayerPhoto(

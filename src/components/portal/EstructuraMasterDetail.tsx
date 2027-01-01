@@ -49,7 +49,7 @@ function EstructuraListPhoto({ person }: { person: ClubPerson }) {
     <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary/25 bg-muted/20">
       {person.photo_url ? (
         <Image
-          src={person.photo_url}
+          src={person.photo_url} unoptimized
           alt={person.full_name}
           fill
           className="object-cover"
@@ -154,7 +154,7 @@ function EstructuraDetailPanel({
           <div className="relative mx-auto min-h-[12rem] w-full max-w-[10rem] overflow-hidden rounded-2xl border border-primary/30 bg-muted/20 sm:mx-0 sm:h-full sm:max-w-none">
             {person.photo_url ? (
               <Image
-                src={person.photo_url}
+                src={person.photo_url} unoptimized
                 alt={person.full_name}
                 fill
                 className="object-cover"

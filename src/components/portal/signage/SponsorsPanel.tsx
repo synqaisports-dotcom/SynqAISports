@@ -7,13 +7,13 @@ import {
   deleteSponsor,
   toggleSponsorActive,
   updateSponsor,
-  uploadSignageMedia,
   type SignageActionState,
 } from '@/app/actions/signage';
 import { PortalSheetBody, PortalSheetContent, PortalSheetHeader } from '@/components/portal/PortalSheet';
 import { SignageItemActions } from '@/components/portal/signage/SignageItemActions';
 import { SponsorWallPreviewFrame } from '@/components/portal/signage/SponsorWallPreviewFrame';
 import { SynqSelect } from '@/components/portal/SynqSelect';
+import { uploadSignageFile } from '@/lib/signage-upload-client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -131,9 +131,7 @@ export function SponsorsPanel({ sponsors, clubName, clubLogoUrl }: Props) {
       if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
       return localPreview;
     });
-    const fd = new FormData();
-    fd.set('file', file);
-    const result = await uploadSignageMedia(fd);
+    const result = await uploadSignageFile(file);
     if (result.ok && result.url) {
       setLogoUrl(result.url);
       setLogoPreviewUrl(result.url);

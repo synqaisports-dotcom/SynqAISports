@@ -2,6 +2,8 @@
 const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    // Vercel admite 4,5 MB por petición; el valor por defecto de Next es 1 MB.
+    serverActions: { bodySizeLimit: '4mb' },
   },
   images: {
     remotePatterns: [

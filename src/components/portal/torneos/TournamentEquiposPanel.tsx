@@ -3,7 +3,6 @@
 import { useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { addTournamentCategory, inviteTeam, updateTeamStatus, updateTournamentTeamLogo } from '@/app/actions/tournaments';
-import { uploadSignageMedia } from '@/app/actions/signage';
 import { analyzeCategoryCapacity } from '@/lib/tournament-category-scheduling';
 import { delegateUrl } from '@/lib/tournament-urls';
 import { TournamentTeamLogo } from '@/components/portal/torneos/TournamentTeamLogo';
@@ -12,6 +11,7 @@ import {
   type TournamentBundle,
   type TournamentTeam,
 } from '@/lib/tournaments';
+import { uploadSignageFile } from '@/lib/signage-upload-client';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,9 +59,7 @@ function TeamRow({ team }: { team: TournamentTeam }) {
             if (!file) return;
             setUploading(true);
             startTransition(async () => {
-              const fd = new FormData();
-              fd.set('file', file);
-              const uploaded = await uploadSignageMedia(fd);
+              const uploaded = await uploadSignageFile(file);
               if (uploaded.ok && uploaded.url) {
                 const logoFd = new FormData();
                 logoFd.set('logo_url', uploaded.url);

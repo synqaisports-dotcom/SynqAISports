@@ -5,6 +5,7 @@ import {
   parsePersonDocumentsJson,
   type PersonDocumentsData,
 } from '@/lib/person-documents';
+import { savePrivateFile } from '@/lib/private-files';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 
@@ -39,19 +40,8 @@ export async function uploadPersonPdfDocument(
 
   const path = `${clubId}/people/${personId || 'drafts'}/documents/${Date.now()}.pdf`;
 
-  const { error } = await supabase.storage.from('club-media').upload(path, file, {
-    cacheControl: '3600',
-    upsert: true,
-    contentType: PDF_MIME,
-  });
-
-  if (error) {
-    console.error('upload person pdf', error);
-    return { ok: false, message: 'upload_error' };
-  }
-
-  const { data } = supabase.storage.from('club-media').getPublicUrl(path);
-  return { ok: true, url: data.publicUrl, fileName: file.name };
+  const saved = await savePrivateFile(supabase, path, file, PDF_MIME);
+  return saved.ok ? { ...saved, fileName: file.name } : saved;
 }
 
 export async function savePersonDocuments(

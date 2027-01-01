@@ -31,6 +31,7 @@ import {
   type SignageSponsor,
 } from '@/lib/signage';
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { revalidatePath } from 'next/cache';
 
 export type SignageActionState = { ok: boolean; message?: string; id?: string };
@@ -285,6 +286,12 @@ export async function updateSponsor(
   return { ok: true, id: sponsorId };
 }
 
+export async function getSignageUploadTarget(): Promise<{ clubId: string; demo: boolean } | null> {
+  const clubId = await requireClubId();
+  return clubId ? { clubId, demo: await isDemoActive() } : null;
+}
+
+/** Solo demo: devuelve el archivo incrustado. En un club real sube el navegador. */
 export async function uploadSignageMedia(
   formData: FormData
 ): Promise<{ ok: boolean; url?: string; message?: string }> {
@@ -300,22 +307,6 @@ export async function uploadSignageMedia(
   const contentType =
     file.type ||
     (file.name.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream');
-  const ext = fileExtensionForMime(contentType, file.name);
-  const path = `${clubId}/signage/${Date.now()}.${ext}`;
-  const supabase = await createClient();
-
-  const { error } = await supabase.storage.from('signage-media').upload(path, file, {
-    cacheControl: '3600',
-    upsert: true,
-    contentType,
-  });
-
-  if (!error) {
-    const { data } = supabase.storage.from('signage-media').getPublicUrl(path);
-    return { ok: true, url: data.publicUrl };
-  }
-
-  // Fallback demo: data URL embebida (válida en cualquier pantalla)
   if ((await isDemoActive()) && isSignageImageFile(file)) {
     try {
       const url = await fileToDataUrl(file, contentType);
@@ -325,7 +316,6 @@ export async function uploadSignageMedia(
     }
   }
 
-  console.error('uploadSignageMedia', error);
   return { ok: false, message: 'upload_error' };
 }
 
@@ -930,7 +920,9 @@ export async function claimPairingCode(
   }
 
   const supabase = await createClient();
-  const { data: session } = await supabase
+  const service = createServiceClient();
+  if (!service) return { ok: false, message: 'error' };
+  const { data: session } = await service
     .from('synq_signage_pairing_sessions')
     .select('id, device_token, expires_at, claimed_at')
     .eq('pairing_code', code)
@@ -953,7 +945,7 @@ export async function claimPairingCode(
     .single();
   if (deviceError) return { ok: false, message: 'error' };
 
-  await supabase
+  await service
     .from('synq_signage_pairing_sessions')
     .update({ club_id: clubId, device_id: device.id, claimed_at: new Date().toISOString() })
     .eq('id', session.id);
@@ -985,8 +977,9 @@ export async function createPairingSession(): Promise<{
     return { ok: true, code, token, expiresAt };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.from('synq_signage_pairing_sessions').insert({
+  const service = createServiceClient();
+  if (!service) return { ok: false, message: 'error' };
+  const { error } = await service.from('synq_signage_pairing_sessions').insert({
     pairing_code: code,
     device_token: token,
     expires_at: expiresAt,
@@ -1008,8 +1001,9 @@ export async function getPairingStatus(code: string): Promise<{
     return { status: 'pending' };
   }
 
-  const supabase = await createClient();
-  const { data } = await supabase
+  const service = createServiceClient();
+  if (!service) return { status: 'invalid' };
+  const { data } = await service
     .from('synq_signage_pairing_sessions')
     .select('device_token, expires_at, claimed_at')
     .eq('pairing_code', code)
@@ -1044,7 +1038,9 @@ export async function loadPlayerPayload(deviceToken: string) {
     };
   }
 
-  const supabase = await createClient();
+  // La TV no inicia sesión: su token es la credencial y solo da acceso a su club.
+  const supabase = createServiceClient();
+  if (!supabase) return null;
   const { data: device } = await supabase
     .from('synq_signage_devices')
     .select(`${DEVICE_SELECT}, club_id`)
@@ -1078,6 +1074,7 @@ export async function loadPlayerPayload(deviceToken: string) {
     const { data } = await supabase
       .from('synq_exercises')
       .select('id, title, drawing_json')
+      .eq('club_id', clubId)
       .in('id', exerciseIds);
     exercises = (data ?? []).map((r) => ({
       id: String(r.id),
