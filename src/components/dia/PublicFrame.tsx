@@ -10,7 +10,7 @@ export function PublicFrame({ clubName, clubLogoUrl, sponsors = [], children }: 
   children: ReactNode;
 }) {
   return (
-    <div className="portal-dashboard dark min-h-screen bg-background text-foreground">
+    <div className="portal-dashboard dark min-h-screen bg-background text-foreground [color-scheme:dark]">
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 px-4 py-6">
         <header className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}

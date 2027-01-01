@@ -21,7 +21,7 @@ export type BillingData = { mode: AdminMode; current: UsageRow[]; closed: Closed
 type ClubUsage = { club_id: string; name: string; active_players: number; rate_eur: number; founding_until: string | null };
 
 const DEMO_USAGE: ClubUsage[] = [
-  { club_id: 'demo-a', name: 'Club Demo SynqAI', active_players: 186, rate_eur: 0.5, founding_until: '2099-12-31T00:00:00Z' },
+  { club_id: 'demo-a', name: 'Club Demo SynqAI', active_players: 80, rate_eur: 0.5, founding_until: '2099-12-31T00:00:00Z' },
   { club_id: 'demo-b', name: 'CB Ribera', active_players: 142, rate_eur: 0.5, founding_until: null },
   { club_id: 'demo-c', name: 'Waterpolo Norte', active_players: 64, rate_eur: 0.5, founding_until: null },
 ];

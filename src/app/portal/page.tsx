@@ -47,7 +47,7 @@ export default async function PortalHomePage() {
     },
     {
       label: 'Tarifa SynqAI',
-      value: `${ctx.club.synq_rate_per_user_eur} €`,
+      value: `${Number(ctx.club.synq_rate_per_user_eur).toFixed(2).replace('.', ',')} €`,
       hint: 'Por jugador activo y mes',
       icon: Smartphone,
     },

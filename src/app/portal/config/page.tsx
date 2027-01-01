@@ -1,4 +1,5 @@
 import { loadStaffAccess } from '@/app/actions/staff-access';
+import { PageContainer } from '@/components/portal/PageContainer';
 import { InviteCodePanel } from '@/components/portal/InviteCodePanel';
 import { StaffAccessPanel } from '@/components/portal/StaffAccessPanel';
 import { TimeZoneForm } from '@/components/dia/TimeZoneForm';
@@ -20,7 +21,7 @@ export default async function PortalConfigPage() {
   const access = canManageAccess ? await loadStaffAccess(ctx.club.id) : [];
 
   return (
-    <div>
+    <PageContainer>
       <h1 className="font-serif-display text-3xl text-white">Configuración</h1>
       <p className="mt-2 text-synq-muted">
         Código de vinculación para apps de entrenadores, familias y signage.
@@ -39,7 +40,7 @@ export default async function PortalConfigPage() {
       <div className="mt-10 rounded-2xl border border-white/5 bg-synq-slate/30 p-5 text-sm text-synq-muted">
         <p className="font-medium text-white">Lo que paga el club a SynqAI</p>
         <p className="mt-2">
-          <strong className="text-white">{ctx.club.synq_rate_per_user_eur} €</strong> por jugador activo y mes. Hoy
+          <strong className="text-white">{Number(ctx.club.synq_rate_per_user_eur).toFixed(2).replace('.', ',')} €</strong> por jugador activo y mes. Hoy
           tienes <strong className="text-white">{activePlayers}</strong> activos.
         </p>
         <p className="mt-2">
@@ -47,6 +48,6 @@ export default async function PortalConfigPage() {
           comisión.
         </p>
       </div>
-    </div>
+    </PageContainer>
   );
 }
