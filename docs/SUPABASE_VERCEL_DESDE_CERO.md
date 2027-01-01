@@ -93,36 +93,26 @@ Supabase → **Authentication** → **URL Configuration**
 | Campo | Valor (staging) | Valor (producción) |
 |-------|-----------------|---------------------|
 | Site URL | `http://localhost:9100` o tu preview Vercel | `https://www.synqai.net` |
-| Redirect URLs | `http://localhost:9100/auth/callback` | `https://www.synqai.net/auth/callback` |
+| Redirect URLs | `http://localhost:9100/**` | `https://www.synqai.net/**` |
 
 Añade también las URLs de preview de Vercel si usas login en ramas:
 
 ```
-https://*.vercel.app/auth/callback
+https://*.vercel.app/**
 ```
 
 (o cada preview concreto si prefieres lista cerrada)
 
 ---
 
-## 6. Primer usuario con login real (cuando quites demo)
+## 6. Primer club y primeros usuarios
 
-1. **Authentication** → **Users** → **Add user** → email + contraseña
-2. Copia el **User UID** (UUID)
-3. SQL Editor:
+1. **Authentication → Users → Add user**: crea tu usuario con email y contraseña.
+2. Pon ese email en `SYNQ_ADMIN_EMAILS` (apartado 7).
+3. Entra en `/login` y abre `/admin`. Al aprobar una solicitud de `/founding` se crea el club y se envía la invitación al contacto como presidente.
+4. El club da acceso a su gente en **Configuración → Accesos al portal**, eligiendo el rol de cada uno.
 
-```sql
-insert into public.synq_staff (club_id, user_id, role)
-values (
-  '00000000-0000-4000-8000-000000000001',  -- o tu club real
-  '<AUTH_USER_UUID>',
-  'admin'
-);
-```
-
-4. Entra en `/login` con ese email/contraseña → `/portal`
-
-Roles válidos: `president`, `sport_director`, `methodology`, `coordinator`, `treasurer`, `coach`, `admin`.
+El correo que trae Supabase de serie solo sirve para pruebas. Antes de invitar a clubes reales configura un servidor propio en **Authentication → SMTP Settings**.
 
 ---
 
@@ -130,29 +120,18 @@ Roles válidos: `president`, `sport_director`, `methodology`, `coordinator`, `tr
 
 Vercel → tu proyecto SynqAI → **Settings** → **Environment Variables**
 
-### Fase actual — portal demo (recomendado hasta merge a `main`)
+| Variable | Production | Preview |
+|----------|------------|---------|
+| `NEXT_PUBLIC_SUPABASE_URL` | proyecto de producción | proyecto de pruebas |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | clave de producción | clave de pruebas |
+| `SUPABASE_SERVICE_ROLE_KEY` | clave de producción | clave de pruebas |
+| `SYNQ_ADMIN_EMAILS` | emails de SynqAI, separados por comas | igual |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.synqai.net` | no ponerla |
+| `SYNQ_VERCEL_DEMO` | **no ponerla** | opcional |
 
-Marca **Production** y **Preview**:
+`SYNQ_VERCEL_DEMO=true` obliga a todo el mundo a usar la demo, así que nadie podría entrar en su club. No hace falta para enseñarla: `/demo` la abre a quien la pida.
 
-| Variable | Valor |
-|----------|--------|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://<tu-proyecto>.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | clave anon/publishable |
-| `SYNQ_VERCEL_DEMO` | `true` |
-| `SUPABASE_SERVICE_ROLE_KEY` | clave service_role |
-
-Sin `SUPABASE_SERVICE_ROLE_KEY` ves la UI pero **no persiste** ejercicios, solicitudes ni cambios en BD.
-
-### Fase producción — login real
-
-| Variable | Valor |
-|----------|--------|
-| `NEXT_PUBLIC_SUPABASE_URL` | URL producción |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable producción |
-| `SYNQ_VERCEL_DEMO` | `false` o eliminar |
-| `NEXT_PUBLIC_SYNQ_DEMO_MODE` | `false` o eliminar |
-
-La `service_role` solo si alguna acción server-side la necesita en prod (evaluar con cuidado).
+La demo usa datos de ejemplo, no guarda cambios y no lee datos de ningún club.
 
 ### Desarrollo local
 
@@ -188,16 +167,18 @@ Tras cambiar variables: **Deployments** → **Redeploy** (obligatorio).
    - `/portal/metodologia`
    - `/portal/cantera`
    - `/portal/club`
-4. Crea un ejercicio o solicitud de cambio → recarga → debe persistir (necesita `service_role`)
+4. Entra con un usuario real en `/login`, crea un ejercicio y recarga → debe seguir ahí
 
 ### Si falla
 
 | Síntoma | Causa probable |
 |---------|----------------|
-| Redirige a `/login` | Falta `SYNQ_VERCEL_DEMO=true` y no visitaste `/demo` |
-| UI ok pero no guarda | Falta `SUPABASE_SERVICE_ROLE_KEY` |
+| Redirige a `/login` | No has entrado con usuario ni has visitado `/demo` |
+| UI ok pero no guarda | Estás en la demo: sal de ella y entra en `/login` |
+| `/admin` dice que no tienes acceso | Tu email no está en `SYNQ_ADMIN_EMAILS` |
+| La tele no se empareja o el torneo público sale vacío | Falta `SUPABASE_SERVICE_ROLE_KEY` |
 | Error al cargar portal | Migraciones incompletas o URL/key incorrectas |
-| Login ok pero “sin club” | Falta fila en `synq_staff` |
+| Login ok pero “sin club” | El club aún no le ha dado acceso |
 
 ---
 
