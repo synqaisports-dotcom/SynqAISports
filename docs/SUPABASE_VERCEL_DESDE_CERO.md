@@ -127,9 +127,9 @@ Vercel → tu proyecto SynqAI → **Settings** → **Environment Variables**
 | `SUPABASE_SERVICE_ROLE_KEY` | clave de producción | clave de pruebas |
 | `SYNQ_ADMIN_EMAILS` | emails de SynqAI, separados por comas | igual |
 | `NEXT_PUBLIC_SITE_URL` | `https://www.synqai.net` | no ponerla |
-| `SYNQ_VERCEL_DEMO` | **no ponerla** | opcional |
+| `SYNQ_VERCEL_DEMO` y `NEXT_PUBLIC_SYNQ_DEMO_MODE` | **no ponerla** | opcional |
 
-`SYNQ_VERCEL_DEMO=true` obliga a todo el mundo a usar la demo, así que nadie podría entrar en su club. No hace falta para enseñarla: `/demo` la abre a quien la pida.
+`SYNQ_VERCEL_DEMO=true` o `NEXT_PUBLIC_SYNQ_DEMO_MODE=true` obligan a todo el mundo a usar la demo, así que nadie podría entrar en su club. No hace falta para enseñarla: `/demo` la abre a quien la pida.
 
 La demo usa datos de ejemplo, no guarda cambios y no lee datos de ningún club.
 

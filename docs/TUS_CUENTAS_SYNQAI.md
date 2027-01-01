@@ -35,7 +35,7 @@ SYNQ_ADMIN_EMAILS=<emails con acceso a /admin>
 NEXT_PUBLIC_SITE_URL=https://www.synqai.net
 ```
 
-En producción **no** pongas `SYNQ_VERCEL_DEMO`: impide entrar con usuario. `/demo` funciona sin ella.
+En producción **no** pongas `SYNQ_VERCEL_DEMO` ni `NEXT_PUBLIC_SYNQ_DEMO_MODE`: impiden entrar con usuario. `/demo` funciona sin ella.
 
 Después de cambiar variables: **Deployments → Redeploy**.
 
