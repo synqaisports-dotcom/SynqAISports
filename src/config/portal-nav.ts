@@ -1,9 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  BellRing,
   BookOpen,
   Building2,
   CalendarClock,
+  CalendarDays,
   ClipboardList,
+  ClipboardPen,
   GitBranch,
   GraduationCap,
   Landmark,
@@ -36,7 +39,15 @@ export type PortalNavNode = {
 export type PortalNavGroup = {
   label: string;
   items: PortalNavNode[];
+  /** Perfiles que no usan el grupo. Los permisos los aplica la base de datos; esto solo ordena el menú. */
+  hiddenFor?: string[];
 };
+
+const FIELD_ROLES = ['coach', 'delegate'];
+
+export function portalNavForRole(role: string): PortalNavGroup[] {
+  return portalNavGroups.filter((group) => !group.hiddenFor?.includes(role));
+}
 
 /** Solo enlaces a portadas / landings. Formularios vía botones Crear/Modificar en cada portada. */
 export const portalNavGroups: PortalNavGroup[] = [
@@ -47,7 +58,15 @@ export const portalNavGroups: PortalNavGroup[] = [
     ],
   },
   {
+    label: 'Día a día',
+    items: [
+      { title: 'Agenda', href: '/portal/agenda', icon: CalendarDays },
+      { title: 'Avisos', href: '/portal/avisos', icon: BellRing },
+    ],
+  },
+  {
     label: 'Club',
+    hiddenFor: FIELD_ROLES,
     items: [
       {
         title: 'Club',
@@ -76,6 +95,7 @@ export const portalNavGroups: PortalNavGroup[] = [
           { title: 'Equipos', href: '/portal/cantera/equipos', icon: Layers },
           { title: 'Horarios', href: '/portal/cantera/horarios', icon: CalendarClock },
           { title: 'Jugadores', href: '/portal/cantera/jugadores', icon: UsersRound },
+          { title: 'Inscripciones', href: '/portal/inscripciones', icon: ClipboardPen },
           { title: 'Entrenador', href: '/portal/entrenador', icon: Smartphone },
         ],
       },
@@ -101,6 +121,7 @@ export const portalNavGroups: PortalNavGroup[] = [
   },
   {
     label: 'Comunicación',
+    hiddenFor: [...FIELD_ROLES, 'physio', 'methodology'],
     items: [
       {
         title: 'Signage',
@@ -118,6 +139,7 @@ export const portalNavGroups: PortalNavGroup[] = [
   },
   {
     label: 'Eventos',
+    hiddenFor: [...FIELD_ROLES, 'physio', 'methodology', 'treasurer'],
     items: [
       {
         title: 'Torneos',

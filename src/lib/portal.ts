@@ -78,6 +78,7 @@ export async function countActivePlayers(
   supabase: SupabaseClient,
   clubId: string
 ): Promise<number> {
+  if (await isDemoActive()) return (await loadDemoStaffContext()).club.players_count;
   const { count } = await supabase
     .from('synq_players')
     .select('*', { count: 'exact', head: true })
