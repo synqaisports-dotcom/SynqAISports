@@ -188,6 +188,8 @@ git checkout cursor/synq-coach-free-f457
 - [ ] Crear cuenta [AdMob](https://admob.google.com)
 - [ ] Registrar app `com.synqai.coach`
 - [ ] Crear unidad **banner**
+- [ ] Crear unidad de **vídeo intersticial** (al guardar)
+- [ ] Bloquear las categorías no deportivas; comprobar que apuestas y alcohol siguen bloqueadas
 - [ ] Reemplazar IDs de prueba en:
   - `apps/synq-coach/app/src/main/AndroidManifest.xml` → `APPLICATION_ID`
   - `apps/synq-coach/app/src/main/res/layout/activity_main.xml` → `adUnitId`
@@ -235,6 +237,13 @@ Marca cuando esté hecho en código **y** probado por ti:
 | F5 | App familias | nueva app | Play Console `com.synqai.families` |
 | F6 | SynqAI Admin (aprobar founding) | nueva rama | Usuario staff Nexus only |
 | F7 | Torneos | web | Stripe club (fase posterior) |
+| F8 | Coach Free: nube, biblioteca y límite por planificación | android + api | Probar en tu tablet; revisar condiciones para compartir ejercicios |
+| F9 | Saldo del club y medición de impactos | web + apps | Validar las cifras con un club real |
+| F10 | Migración Coach Free → club | android + web | Revisión jurídica del traslado de datos de menores |
+| F11 | KDS de campos (recuperar Live Fields, PR #29) | web | Probar en una TV del club |
+| F12 | Referidos | android + web | Confirmar beneficios |
+
+> F8-F12 están **solo documentados** (documento maestro v1.1). No se desarrollan hasta tu visto bueno.
 
 ---
 
@@ -284,7 +293,8 @@ cd apps/synq-coach && ./gradlew :app:testDebugUnitTest
 
 ## Documentación relacionada
 
-- `docs/SYNQAI_DOCUMENTO_MAESTRO.md` — visión producto completa
+- `docs/SYNQAI_DOCUMENTO_MAESTRO.md` — visión producto completa (v1.1, enero 2027)
+- `docs/MODELO_COMERCIAL_B2B.md` — cuota, reparto 60/40 y saldo del club
 - `docs/NEXUS_ARQUITECTURA.md` — dos productos, dos BBDD
 - `apps/synq-coach/README.md` — build Android
 - `.env.example` — variables web

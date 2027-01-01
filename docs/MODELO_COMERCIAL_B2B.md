@@ -1,6 +1,6 @@
 # Modelo comercial B2B — SynqAI ↔ Club ↔ Familias
 
-**Versión:** 1.1 (refinamiento junio 2026)  
+**Versión:** 1.2 (enero 2027)  
 **Estado:** Alineado con dirección de producto  
 **Complementa:** `docs/SYNQAI_DOCUMENTO_MAESTRO.md` §4  
 
@@ -71,10 +71,45 @@ El documento maestro ya planteaba B2B2C con club cobrando a familias y SynqAI al
 | Cliente de pago SynqAI | Club | Igual |
 | Cobro padres | Club (12–24 €/año) | Club decide; **1–3 €/mes** como argumento ágil |
 | Pasarela SynqAI→club | No detallada | **Sin Stripe**; banca tradicional |
-| Compensación por ads | Sí (`max(0, cuota − ads)`) | Sigue vigente para founding / clubes con signage |
+| Compensación por ads | Sí (`max(0, cuota − ads)`) | Sigue vigente. El sobrante pasa a **60 % club / 40 % SynqAI** (v1.2) |
 | PPP por tamaño | 0,25–1,00 € | **0,50 €** como referencia comercial España |
 
 No hay contradicción: el PPP y los ads son capas sobre la misma base B2B.
+
+---
+
+## 4 bis. El club no paga y además gana (v1.2)
+
+**Regla:** la publicidad compartida cubre primero la cuota. Lo que sobra se reparte **60 % club / 40 % SynqAI**.
+
+| Ingreso | De quién es |
+|---------|-------------|
+| Publicidad de Club Coach, Familias, KDS y pantallas | Cubre la cuota; el sobrante, 60/40 |
+| Marcas deportivas de red, vendidas por SynqAI | Igual que la anterior |
+| Patrocinadores propios del club | 100 % club |
+| Cuota que el club cobra a las familias | 100 % club |
+| Coach Free (tablets gancho) y web de torneos | 100 % SynqAI |
+
+**Las tablets gancho no cuentan para el club.** Coach Free es de entrenadores sueltos; su publicidad nunca reduce la cuota de un club ni aparece en su saldo.
+
+**Ejemplo, 500 jugadores (cuota de 250 €/mes):**
+
+| Publicidad compartida al mes | Club | SynqAI |
+|------------------------------|------|--------|
+| 93 € | paga 157 € | 250 € |
+| 250 € | no paga | 250 € |
+| 400 € | gana 90 € | 310 € |
+| 600 € | gana 210 € | 390 € |
+
+Los 93 € son una estimación con una pantalla y precios de anuncio **sin medir**. Con cinco comercios a 50 €/mes, el club suma otros 250 € propios.
+
+**Club founding:** no cambia. Durante 12 meses no paga cuota y la publicidad compartida es de SynqAI; el 60 % empieza el día 366. Mientras tanto gana con sus patrocinadores.
+
+**Referidos:** si un entrenador de Coach Free trae a su club, él tiene planificación sin límite mientras el club siga activo, y el club un mes sin cuota. No se paga en dinero.
+
+**Hardware:** SynqAI no lo vende. El club usa sus propios dispositivos.
+
+Detalle: `docs/SYNQAI_DOCUMENTO_MAESTRO.md` §4.6, §4.7, §11.7 y §13.
 
 ---
 
@@ -94,6 +129,8 @@ No hay contradicción: el PPP y los ads son capas sobre la misma base B2B.
 | **SynqAI Admin** (interno) | Nº jugadores activos por club, facturación mensual, estado de pago |
 | **Informe club** | «Tu margen estimado si repercutís X €» — herramienta de venta interna del club a padres |
 | **App familias** | Canal del club; el cobro sigue siendo del club, no de SynqAI |
+| **Saldo del club** | Cuota, publicidad, patrocinadores y ganancia de cada mes |
+| **Medición de impactos** | Base del reparto 60/40 y de las marcas de red |
 
 ### 5.3 Qué NO construir (de momento)
 
@@ -124,6 +161,7 @@ Facturación SynqAI: **una línea por club por mes**, no una por jugador en cont
 |--------|------------|
 | Club no repercute y percibe SynqAI como gasto | Argumento margen + founding 12 meses gratis; ads que reducen cuota |
 | Impago club | Contrato anual, suspensión portal (no borrado datos), founding con compromiso |
+| El club espera ganar y la publicidad no llega | No prometerlo hasta medirlo en 10 clubes. Mensaje inicial: «tu cuota baja con la publicidad y tus patrocinadores son tuyos» |
 | Padres rechazan cuota digital | Club elige precio (1 €); valor claro (horarios, convocatorias, metodología) |
 | Complejidad contable por país | Facturación B2B nacional por entidad SynqAI; Latam PPP más bajo (doc. maestro) |
 
