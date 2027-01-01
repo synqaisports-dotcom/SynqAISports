@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useFormState } from 'react-dom';
 import { createTeam, type ActionState } from '@/app/actions/cantera';
 import type { CanteraCategory } from '@/lib/cantera-categories';
+import { clubPracticedSportOptions } from '@/lib/club-practiced-sports';
 import type { ClubFacility } from '@/lib/club-facilities';
 import { formatTeamName, teamLetterOptions } from '@/lib/cantera-teams';
 import type { TeamTrainingSlot } from '@/lib/team-setup';
@@ -99,10 +100,7 @@ export function TeamCreateForm({
             <SynqSelect
               value={sport}
               onChange={setSport}
-              options={[
-                { value: 'football', label: 'Fútbol' },
-                { value: 'futsal', label: 'Fútbol sala' },
-              ]}
+              options={clubPracticedSportOptions()}
             />
             <input type="hidden" name="sport" value={sport} readOnly />
           </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { clubPracticedSportOptions, type ClubPracticedSport } from '@/lib/club-practiced-sports';
+import { teamSportLabel } from '@/lib/teams-list-print';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -64,7 +66,7 @@ type Props = {
 };
 
 type StatusFilter = 'all' | 'active' | 'paused';
-type SportFilter = 'all' | 'football' | 'futsal';
+type SportFilter = 'all' | ClubPracticedSport;
 
 function teamCategoryMeta(team: TeamProfile) {
   const slug =
@@ -506,8 +508,7 @@ export function TeamsMasterDetail({
                 onChange={(value) => setSportFilter(value as SportFilter)}
                 options={[
                   { value: 'all', label: 'Todos los deportes' },
-                  { value: 'football', label: 'Fútbol' },
-                  { value: 'futsal', label: 'Fútbol sala' },
+                  ...clubPracticedSportOptions(),
                 ]}
               />
               <SynqSelect
@@ -552,7 +553,7 @@ export function TeamsMasterDetail({
                     {group.teams.map((team) => {
                       const active = selectedTeam?.id === team.id;
                       const category = teamCategoryMeta(team);
-                      const sportLabel = team.sport === 'futsal' ? 'Fútbol sala' : 'Fútbol';
+                      const sportLabel = teamSportLabel(team.sport);
 
                       return (
                         <li key={team.id}>

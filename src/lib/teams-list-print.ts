@@ -1,3 +1,4 @@
+import { CLUB_PRACTICED_SPORT_LABELS, type ClubPracticedSport } from '@/lib/club-practiced-sports';
 import {
   CANTERA_CATEGORIES,
   type CanteraCategorySlug,
@@ -71,5 +72,5 @@ export function formatTeamCreatedAt(value: string | null): string {
 }
 
 export function teamSportLabel(sport: string): string {
-  return sport === 'futsal' ? 'Fútbol sala' : 'Fútbol';
+  return CLUB_PRACTICED_SPORT_LABELS[sport as ClubPracticedSport] ?? sport;
 }
