@@ -1,5 +1,6 @@
 import { countryName } from '@/lib/coach-free-countries';
 import { listCoachFreeDirectory } from '@/lib/coach-free-directory';
+import { getAdminMode } from '@/lib/platform-admin';
 
 function formatWhen(iso: string) {
   return new Intl.DateTimeFormat('es-ES', {
@@ -10,7 +11,17 @@ function formatWhen(iso: string) {
 }
 
 export default async function AdminCoachFreePage() {
-  const accounts = await listCoachFreeDirectory();
+  const [directory, mode] = await Promise.all([listCoachFreeDirectory(), getAdminMode()]);
+  // La demo es pública: enseña el recuento, no a quién pertenece cada cuenta.
+  const accounts =
+    mode === 'platform'
+      ? directory
+      : directory.map((account, index) => ({
+          ...account,
+          fullName: `Entrenador ${directory.length - index}`,
+          email: 'oculto en la demo',
+          accessCode: '••••••',
+        }));
   const byCountry = new Map<string, number>();
   for (const account of accounts) {
     byCountry.set(account.countryCode, (byCountry.get(account.countryCode) ?? 0) + 1);

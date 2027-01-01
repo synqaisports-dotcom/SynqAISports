@@ -13,6 +13,7 @@ import {
   type PersonAssignment,
   type TeamOption,
 } from '@/lib/person-assignments';
+import { savePrivateFile } from '@/lib/private-files';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 
@@ -44,19 +45,7 @@ async function uploadClubMediaFile(
   const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const path = `${clubId}/${folder}/${Date.now()}.${ext}`;
 
-  const { error } = await supabase.storage.from('club-media').upload(path, file, {
-    cacheControl: '3600',
-    upsert: true,
-    contentType: file.type,
-  });
-
-  if (error) {
-    console.error('upload media', error);
-    return { ok: false, message: 'upload_error' };
-  }
-
-  const { data } = supabase.storage.from('club-media').getPublicUrl(path);
-  return { ok: true, url: data.publicUrl };
+  return savePrivateFile(supabase, path, file, file.type);
 }
 
 export async function uploadPersonPhoto(

@@ -2,8 +2,8 @@
 
 import { useRef, useState, useTransition } from 'react';
 import { addTournamentSponsor, updateTournamentSponsor } from '@/app/actions/tournaments';
-import { uploadSignageMedia } from '@/app/actions/signage';
 import { SynqSelect } from '@/components/portal/SynqSelect';
+import { uploadSignageFile } from '@/lib/signage-upload-client';
 import { PORTAL_FIELD_LABEL_CLASS } from '@/lib/portal-form-styles';
 import {
   sponsorAmountCents,
@@ -98,9 +98,7 @@ function SponsorCard({ sponsor }: { sponsor: TournamentSponsor }) {
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file) return;
-              const fd = new FormData();
-              fd.set('file', file);
-              const res = await uploadSignageMedia(fd);
+              const res = await uploadSignageFile(file);
               if (res.ok && res.url) setLogoUrl(res.url);
             }} />
             <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
@@ -266,9 +264,7 @@ export function TournamentSponsorsPanel({ bundle }: { bundle: TournamentBundle }
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file) return;
-              const fd = new FormData();
-              fd.set('file', file);
-              const res = await uploadSignageMedia(fd);
+              const res = await uploadSignageFile(file);
               if (res.ok && res.url) setLogoUrl(res.url);
             }} />
             <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}>

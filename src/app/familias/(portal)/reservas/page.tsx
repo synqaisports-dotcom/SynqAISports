@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { loadClubFacilities } from '@/app/actions/club-facilities';
-import { loadFamilyReservations } from '@/app/actions/facility-reservations';
+import { loadBusySlots, loadFamilyReservations } from '@/app/actions/facility-reservations';
 import { FamilyReservationsPanel } from '@/components/familias/FamilyReservationsPanel';
 import { getFamilyContext } from '@/lib/family-auth';
 
@@ -13,6 +13,10 @@ export default async function FamiliasReservasPage() {
     loadClubFacilities(family.club.id),
     loadFamilyReservations(family.club.id, playerIds),
   ]);
+  const busy = await loadBusySlots(
+    family.club.id,
+    facilities.filter((facility) => facility.supports_reservations).map((facility) => facility.id)
+  );
 
   return (
     <div className="space-y-6">
@@ -26,6 +30,7 @@ export default async function FamiliasReservasPage() {
         family={family}
         facilities={facilities}
         reservations={reservations}
+        busy={busy}
       />
     </div>
   );

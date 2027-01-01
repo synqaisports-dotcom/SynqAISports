@@ -40,7 +40,6 @@ export type FamilyContext = {
     name: string;
     slug: string;
     logo_url: string | null;
-    invite_code: string;
   };
   players: LinkedPlayer[];
 };
@@ -86,7 +85,6 @@ export function staticDemoFamilyContext(): FamilyContext {
       name: 'Club Demo SynqAI',
       slug: 'club-demo-synqai',
       logo_url: '/demo/club-demo-logo.svg',
-      invite_code: 'DEMO2026',
     },
     players: DEMO_FAMILY_PLAYERS,
   };

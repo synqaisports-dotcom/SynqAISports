@@ -30,9 +30,12 @@ Para no mezclar TrendPulse, SynqAI, GitHub y Vercel.
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://atwdkdqhezoddbsvffnm.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<tu anon key>
-SYNQ_VERCEL_DEMO=true
-SUPABASE_SERVICE_ROLE_KEY=<service role, para guardar datos>
+SUPABASE_SERVICE_ROLE_KEY=<clave de servicio, solo servidor>
+SYNQ_ADMIN_EMAILS=<emails con acceso a /admin>
+NEXT_PUBLIC_SITE_URL=https://www.synqai.net
 ```
+
+En producción **no** pongas `SYNQ_VERCEL_DEMO`: impide entrar con usuario. `/demo` funciona sin ella.
 
 Después de cambiar variables: **Deployments → Redeploy**.
 

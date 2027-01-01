@@ -38,7 +38,7 @@ export async function getStaffContext(
   supabase: SupabaseClient
 ): Promise<StaffContext | null> {
   if (await isDemoActive()) {
-    return loadDemoStaffContext(supabase);
+    return loadDemoStaffContext();
   }
 
   const {

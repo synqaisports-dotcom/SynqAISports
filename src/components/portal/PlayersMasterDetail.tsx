@@ -109,7 +109,7 @@ function PlayerListPhoto({ player }: { player: PlayerProfile }) {
   return (
     <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-primary/25 bg-muted/20">
       {player.photo_url ? (
-        <Image src={player.photo_url} alt={name} fill className="object-cover" sizes="44px" />
+        <Image src={player.photo_url} unoptimized alt={name} fill className="object-cover" sizes="44px" />
       ) : (
         <Camera className="size-4 text-primary/70" strokeWidth={1.5} />
       )}
@@ -318,7 +318,7 @@ function PlayerDetailPanel({
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:items-stretch">
           <div className="relative mx-auto min-h-[12rem] w-full max-w-[10rem] overflow-hidden rounded-2xl border border-primary/30 bg-muted/20 shadow-[0_0_24px_hsl(183_100%_50%_/_0.08)] sm:mx-0 sm:h-full sm:max-w-none">
             {player.photo_url ? (
-              <Image src={player.photo_url} alt={name} fill className="object-cover" sizes="(max-width: 640px) 10rem, 33vw" />
+              <Image src={player.photo_url} unoptimized alt={name} fill className="object-cover" sizes="(max-width: 640px) 10rem, 33vw" />
             ) : (
               <div className="flex h-full min-h-[12rem] items-center justify-center">
                 <User className="size-12 text-primary/60" strokeWidth={1.25} />

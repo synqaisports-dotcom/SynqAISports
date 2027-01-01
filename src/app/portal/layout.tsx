@@ -1,10 +1,12 @@
 import { redirect } from 'next/navigation';
 import { PortalShell } from '@/components/portal/PortalShell';
 import { PortalThemeProvider } from '@/components/portal/PortalThemeProvider';
-import { isDemoActive, hasServiceRoleKey } from '@/lib/demo';
+import { isDemoActive } from '@/lib/demo';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { createClient } from '@/lib/supabase/server';
 import { getStaffContext } from '@/lib/portal';
+
+export const dynamic = 'force-dynamic';
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const demo = await isDemoActive();
@@ -31,7 +33,6 @@ export default async function PortalLayout({ children }: { children: React.React
           clubLogoUrl={ctx.club.logo_url}
           role={ctx.role}
           demoMode={demo}
-          demoCanPersist={hasServiceRoleKey()}
         >
           {children}
         </PortalShell>

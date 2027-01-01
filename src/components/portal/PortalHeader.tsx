@@ -13,7 +13,6 @@ type Props = {
   clubLogoUrl?: string | null;
   role: string;
   demoMode?: boolean;
-  demoCanPersist?: boolean;
 };
 
 export function PortalHeader({
@@ -21,7 +20,6 @@ export function PortalHeader({
   clubLogoUrl,
   role,
   demoMode,
-  demoCanPersist,
 }: Props) {
   return (
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-primary/15 bg-[hsl(205_42%_7%/_0.72)] px-4 backdrop-blur-md supports-[backdrop-filter]:bg-[hsl(205_42%_7%/_0.55)]">
@@ -32,7 +30,7 @@ export function PortalHeader({
       <div className="flex shrink-0 items-center gap-1">
         <PortalConfigButton />
         <ChangeRequestsBell role={role} demoMode={demoMode} />
-        {demoMode && <DemoModeBell canPersist={demoCanPersist ?? false} clubName={clubName} />}
+        {demoMode && <DemoModeBell clubName={clubName} />}
         <ThemeModeToggle />
         <PortalUserMenu clubName={clubName} role={role} demoMode={demoMode} />
       </div>

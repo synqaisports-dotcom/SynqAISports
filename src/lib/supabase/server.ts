@@ -2,8 +2,6 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { isDemoActive } from '@/lib/demo';
-import { createServiceClient } from '@/lib/supabase/service';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
 
 function createAnonServerClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -29,34 +27,45 @@ function createAnonServerClient(cookieStore: Awaited<ReturnType<typeof cookies>>
   });
 }
 
-/** Cliente mínimo para demo sin variables Supabase (solo contexto estático). */
-function createDemoFallbackClient(): SupabaseClient {
-  return createSupabaseClient('https://demo.synqai.local', 'demo-static', {
+/** Responde vacío a las lecturas y rechaza las escrituras. */
+const demoFetch: typeof fetch = async (_input, init) => {
+  const method = init?.method ?? 'GET';
+  const headers = { 'content-type': 'application/json' };
+  if (method !== 'GET' && method !== 'HEAD') {
+    return new Response(JSON.stringify({ code: 'demo', message: 'La demo no guarda datos' }), { status: 403, headers });
+  }
+  if (new Headers(init?.headers).get('accept')?.includes('vnd.pgrst.object')) {
+    return new Response(JSON.stringify({ code: 'PGRST116', message: 'Sin filas' }), { status: 406, headers });
+  }
+  return new Response(method === 'HEAD' ? null : '[]', {
+    status: 200,
+    headers: { ...headers, 'content-range': '*/0' },
+  });
+};
+
+/**
+ * Cliente de la demo: no llega a la base de datos. Cualquiera puede activar la demo con una
+ * cookie, así que solo debe ver datos de ejemplo.
+ */
+function createDemoClient(): SupabaseClient {
+  return createSupabaseClient('https://demo.invalid', 'demo', {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: demoFetch },
   });
 }
 
-export async function createClient() {
-  if (await isDemoActive()) {
-    const service = createServiceClient();
-    if (service) return service;
-
-    if (isSupabaseConfigured()) {
-      const cookieStore = await cookies();
-      return createAnonServerClient(cookieStore);
-    }
-
-    return createDemoFallbackClient();
-  }
-
-  const cookieStore = await cookies();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) {
+/** Cliente con la sesión del usuario, aunque el navegador conserve la cookie de demo. */
+export async function createSessionClient(): Promise<SupabaseClient> {
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  ) {
     throw new Error('Supabase no configurado.');
   }
+  return createAnonServerClient(await cookies());
+}
 
-  return createAnonServerClient(cookieStore);
+export async function createClient(): Promise<SupabaseClient> {
+  if (await isDemoActive()) return createDemoClient();
+  return createSessionClient();
 }

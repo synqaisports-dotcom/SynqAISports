@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { isDemoActive } from '@/lib/demo';
+import { getAdminMode } from '@/lib/platform-admin';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  if (!(await isDemoActive())) redirect('/demo?next=/admin');
+  if (!(await getAdminMode())) redirect('/login?next=/admin');
 
   return (
     <div className="min-h-screen synq-mesh-bg text-white">

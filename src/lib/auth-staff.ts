@@ -1,4 +1,4 @@
-import { getDemoClubIdFallback, hasServiceRoleKey, isDemoActive, resolveDemoClub } from '@/lib/demo';
+import { getDemoClubIdFallback, isDemoActive } from '@/lib/demo';
 import { createClient } from '@/lib/supabase/server';
 
 export async function getStaffRole(): Promise<string | null> {
@@ -21,11 +21,7 @@ export async function getStaffRole(): Promise<string | null> {
 }
 
 export async function requireClubId(): Promise<string | null> {
-  if (await isDemoActive()) {
-    const supabase = await createClient();
-    const club = await resolveDemoClub(supabase);
-    return club.id;
-  }
+  if (await isDemoActive()) return getDemoClubIdFallback();
 
   const supabase = await createClient();
   const {

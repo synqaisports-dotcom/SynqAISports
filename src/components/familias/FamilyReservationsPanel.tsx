@@ -34,9 +34,11 @@ type Props = {
   family: FamilyContext;
   facilities: ClubFacility[];
   reservations: FacilityReservation[];
+  /** Franjas ocupadas por cualquiera, sin identificar a nadie. */
+  busy: FacilityReservation[];
 };
 
-export function FamilyReservationsPanel({ family, facilities, reservations }: Props) {
+export function FamilyReservationsPanel({ family, facilities, reservations, busy }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [selectedFacilityId, setSelectedFacilityId] = useState(facilities[0]?.id ?? '');
@@ -63,8 +65,8 @@ export function FamilyReservationsPanel({ family, facilities, reservations }: Pr
 
   const slots = useMemo(() => {
     if (!selectedFacility || !selectedDate) return [];
-    return generateBookableSlots(selectedFacility, selectedDate, reservations);
-  }, [selectedFacility, selectedDate, reservations]);
+    return generateBookableSlots(selectedFacility, selectedDate, busy);
+  }, [selectedFacility, selectedDate, busy]);
 
   const myReservations = reservations
     .filter((reservation) => family.players.some((player) => player.id === reservation.player_id))

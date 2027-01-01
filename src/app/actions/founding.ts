@@ -1,11 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
-import { isDemoActive } from '@/lib/demo';
 import {
   addDemoFoundingLead,
-  getDemoFoundingLead,
   listDemoFoundingLeads,
   updateDemoFoundingLead,
   type FoundingLead,
@@ -17,6 +14,8 @@ import {
   takenCodes,
   takenSlugs,
 } from '@/lib/founding-leads';
+import { getAdminMode } from '@/lib/platform-admin';
+import { grantStaffAccess } from '@/lib/staff-invite';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -65,102 +64,138 @@ export async function submitFoundingLead(
     founding_until: null,
   };
 
+  // Los datos de contacto reales solo van a la base de datos: la bandeja de la demo es pública.
   if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient();
-      const { error } = await supabase.from('synq_founding_leads').insert({
-        id: lead.id,
-        club_name: lead.club_name,
-        contact_name: lead.contact_name,
-        contact_email: lead.contact_email,
-        country_code: lead.country_code,
-        players_count: lead.players_count,
-        sites_count: lead.sites_count,
-        message: lead.message,
-      });
-      if (error) console.error('founding lead insert', error);
-    } catch (error) {
-      console.error(error);
+    const supabase = await createClient();
+    const { error } = await supabase.from('synq_founding_leads').insert({
+      id: lead.id,
+      club_name: lead.club_name,
+      contact_name: lead.contact_name,
+      contact_email: lead.contact_email,
+      country_code: lead.country_code,
+      players_count: lead.players_count,
+      sites_count: lead.sites_count,
+      message: lead.message,
+    });
+    if (error) {
+      console.error('founding lead insert', error);
+      return { ok: false, message: 'error' };
     }
+  } else {
+    addDemoFoundingLead(lead);
   }
 
-  addDemoFoundingLead(lead);
   revalidatePath('/');
   revalidatePath('/admin');
   return { ok: true, message: 'success' };
 }
 
-async function assertDemoDesk() {
-  if (!(await isDemoActive())) redirect('/demo?next=/admin');
+export async function listFoundingLeads(): Promise<FoundingLead[]> {
+  const mode = await getAdminMode();
+  if (mode === 'demo') return listDemoFoundingLeads();
+  const service = createServiceClient();
+  if (mode !== 'platform' || !service) return [];
+
+  const { data, error } = await service
+    .from('synq_founding_leads')
+    .select(
+      'id, club_name, contact_name, contact_email, country_code, players_count, sites_count, message, status, created_at, synq_clubs(slug, invite_code, founding_until)'
+    )
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error('listFoundingLeads', error);
+    return [];
+  }
+  return (data ?? []).map((row) => {
+    const { synq_clubs, ...lead } = row;
+    const club = Array.isArray(synq_clubs) ? synq_clubs[0] : synq_clubs;
+    return {
+      ...lead,
+      invite_code: club?.invite_code ?? null,
+      club_slug: club?.slug ?? null,
+      founding_until: club?.founding_until ?? null,
+    } as FoundingLead;
+  });
 }
 
-export async function reviewFoundingLead(formData: FormData): Promise<void> {
-  await assertDemoDesk();
+export async function reviewFoundingLead(
+  _prev: FoundingFormState,
+  formData: FormData
+): Promise<FoundingFormState> {
+  const mode = await getAdminMode();
+  if (!mode) return { ok: false, message: 'Sin permiso.' };
+
   const id = String(formData.get('id') ?? '').trim();
-  const decision = formData.get('decision') === 'rejected' ? 'rejected' : 'approved';
-  const current = getDemoFoundingLead(id);
-  if (!current || current.status !== 'pending') {
-    revalidatePath('/admin');
-    return;
-  }
+  const rejected = formData.get('decision') === 'rejected';
+  const leads = await listFoundingLeads();
+  const lead = leads.find((item) => item.id === id);
+  if (!lead || lead.status !== 'pending') return { ok: false, message: 'Esta solicitud ya está resuelta.' };
 
-  if (decision === 'rejected') {
-    updateDemoFoundingLead(id, { status: 'rejected' });
-    await syncLeadStatus(id, 'rejected');
-    revalidatePath('/admin');
-    return;
-  }
-
-  const all = listDemoFoundingLeads();
-  const inviteCode = foundingInviteCode(takenCodes(all, id));
-  const clubSlug = foundingSlug(current.club_name, takenSlugs(all, id));
+  const inviteCode = foundingInviteCode(takenCodes(leads, id));
+  const slug = foundingSlug(lead.club_name, takenSlugs(leads, id));
   const foundingUntil = foundingUntilFrom();
-  updateDemoFoundingLead(id, {
-    status: 'approved',
-    invite_code: inviteCode,
-    club_slug: clubSlug,
-    founding_until: foundingUntil,
-  });
-  await syncLeadStatus(id, 'approved');
-  await createFoundingClub({
-    name: current.club_name,
-    slug: clubSlug,
-    email: current.contact_email,
-    countryCode: current.country_code,
-    playersCount: current.players_count,
-    inviteCode,
-    foundingUntil,
+
+  if (mode === 'demo') {
+    updateDemoFoundingLead(
+      id,
+      rejected
+        ? { status: 'rejected' }
+        : { status: 'approved', invite_code: inviteCode, club_slug: slug, founding_until: foundingUntil }
+    );
+    revalidatePath('/admin');
+    return { ok: true, message: rejected ? 'Solicitud rechazada.' : 'Club de ejemplo aprobado.' };
+  }
+
+  const service = createServiceClient();
+  if (!service) return { ok: false, message: 'Falta la clave de servicio.' };
+
+  if (rejected) {
+    const { error } = await service.from('synq_founding_leads').update({ status: 'rejected' }).eq('id', id);
+    revalidatePath('/admin');
+    return error ? { ok: false, message: 'No se pudo guardar.' } : { ok: true, message: 'Solicitud rechazada.' };
+  }
+
+  const { data: club, error } = await service
+    .from('synq_clubs')
+    .insert({
+      name: lead.club_name,
+      slug,
+      players_count: lead.players_count,
+      country_code: lead.country_code,
+      email: lead.contact_email,
+      is_founding: true,
+      founding_until: foundingUntil,
+      invite_code: inviteCode,
+    })
+    .select('id')
+    .single();
+  if (error || !club) {
+    console.error('founding club insert', error);
+    return { ok: false, message: 'No se pudo crear el club.' };
+  }
+
+  const { data: person } = await service
+    .from('synq_club_people')
+    .insert({
+      club_id: club.id,
+      full_name: lead.contact_name,
+      email: lead.contact_email,
+      person_kind: 'institutional',
+      institutional_role: 'Administración',
+      access_profile: 'admin',
+    })
+    .select('id')
+    .single();
+
+  await service.from('synq_founding_leads').update({ status: 'approved', club_id: club.id }).eq('id', id);
+  const access = await grantStaffAccess(service, {
+    clubId: club.id,
+    email: lead.contact_email,
+    role: 'admin',
+    personId: person?.id,
   });
   revalidatePath('/admin');
-}
-
-async function syncLeadStatus(id: string, status: 'approved' | 'rejected') {
-  const service = createServiceClient();
-  if (!service || id.startsWith('demo-lead-')) return;
-  const { error } = await service.from('synq_founding_leads').update({ status }).eq('id', id);
-  if (error) console.error('founding lead status', error);
-}
-
-async function createFoundingClub(input: {
-  name: string;
-  slug: string;
-  email: string;
-  countryCode: string;
-  playersCount: number;
-  inviteCode: string;
-  foundingUntil: string;
-}) {
-  const service = createServiceClient();
-  if (!service) return;
-  const { error } = await service.from('synq_clubs').insert({
-    name: input.name,
-    slug: input.slug,
-    players_count: input.playersCount,
-    country_code: input.countryCode,
-    email: input.email,
-    is_founding: true,
-    founding_until: input.foundingUntil,
-    invite_code: input.inviteCode,
-  });
-  if (error) console.error('founding club insert', error);
+  return access.ok
+    ? { ok: true, message: `Club creado. Acceso enviado a ${lead.contact_email}.` }
+    : { ok: false, message: 'Club creado, pero no se pudo enviar el acceso. Revisa el email del contacto.' };
 }

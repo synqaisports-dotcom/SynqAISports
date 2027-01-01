@@ -17,13 +17,6 @@ export function isDemoModeEnv(): boolean {
   );
 }
 
-export function hasServiceRoleKey(): boolean {
-  return Boolean(
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-      process.env.SUPABASE_SECRET_KEY?.trim()
-  );
-}
-
 export function getDemoClubIdFallback(): string {
   return process.env.SYNQ_DEMO_CLUB_ID?.trim() || DEMO_CLUB_ID;
 }

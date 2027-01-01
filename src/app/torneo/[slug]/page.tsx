@@ -1,4 +1,4 @@
-import { loadPublicTournamentBySlug, serializeTournamentBundle } from '@/lib/tournament-loader';
+import { loadPublicTournamentBySlug, publicTournamentBundle, serializeTournamentBundle } from '@/lib/tournament-loader';
 import { PublicTournamentView } from '@/components/torneo/PublicTournamentView';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -43,7 +43,7 @@ export default async function PublicTournamentPage({ params, searchParams }: Pro
 
   return (
     <PublicTournamentView
-      bundle={serializeTournamentBundle(bundle)}
+      bundle={serializeTournamentBundle(publicTournamentBundle(bundle))}
       slug={slug}
       tab={tab}
     />
