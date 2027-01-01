@@ -1,17 +1,25 @@
-import Link from 'next/link';
-import { ArrowLeft, GitBranch } from 'lucide-react';
 import { CategoryCyclesHub } from '@/components/portal/CategoryCyclesHub';
+import { MethodologyReadOnlyBanner } from '@/components/methodology/MethodologyReadOnlyBanner';
 import { MethodologySubnav } from '@/components/methodology/MethodologySubnav';
 import { PageContainer } from '@/components/portal/PageContainer';
+import type { CanteraCategorySlug } from '@/lib/cantera-categories';
 import { DEMO_CANTERA_TEAMS } from '@/lib/cantera-teams';
 import { isDemoActive } from '@/lib/demo';
+import { canEditMethodology } from '@/lib/methodology-access';
 import { getStaffContext } from '@/lib/portal';
 import { createClient } from '@/lib/supabase/server';
-import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from 'next/navigation';
 
-export default async function PortalMetodologiaCiclosPage() {
+type Props = {
+  searchParams: Promise<{
+    category?: string;
+    team?: string;
+    macro?: string;
+  }>;
+};
+
+export default async function PortalMetodologiaCiclosPage({ searchParams }: Props) {
+  const params = await searchParams;
   const supabase = await createClient();
   const ctx = await getStaffContext(supabase);
   if (!ctx) redirect('/login');
@@ -66,26 +74,31 @@ export default async function PortalMetodologiaCiclosPage() {
       }));
   }
 
+  const linkedTeam = params.team
+    ? teamOptions.find((team) => team.id === params.team)
+    : null;
+  const initialCategory =
+    (params.category as CanteraCategorySlug | undefined) ??
+    linkedTeam?.category_slug ??
+    'alevin';
+  const initialMacroIndex = params.macro ? Number(params.macro) : 1;
+
   return (
     <PageContainer>
-      <Card className="mb-4 border border-primary/25">
-        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <GitBranch className="size-4 text-primary" />
-            Ciclos y planograma
-          </CardTitle>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/portal/metodologia">
-              <ArrowLeft className="h-4 w-4" />
-              Volver
-            </Link>
-          </Button>
-        </CardHeader>
-      </Card>
+      <h1 className="text-2xl font-semibold tracking-tight">Ciclos</h1>
 
       <MethodologySubnav />
 
-      <CategoryCyclesHub teams={teamOptions} templateMicrocycles={templateMicrocycles} />
+      <MethodologyReadOnlyBanner role={ctx.role} />
+
+      <CategoryCyclesHub
+        teams={teamOptions}
+        templateMicrocycles={templateMicrocycles}
+        initialCategory={initialCategory}
+        initialTeamId={params.team ?? null}
+        initialMacroIndex={Number.isFinite(initialMacroIndex) ? initialMacroIndex : 1}
+        readOnly={!canEditMethodology(ctx.role)}
+      />
     </PageContainer>
   );
 }

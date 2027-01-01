@@ -14,9 +14,14 @@ import {
   type ClubSport,
   type FacilityDivisionMode,
   type FacilityKind,
+  defaultBookingConfigForKind,
   defaultDivisionModeForKind,
+  facilityAllowsMatchVenue,
   facilityHasSharedDivisions,
   facilityKindOptions,
+  facilityKindSupportsReservations,
+  facilityScheduleHint,
+  facilityScheduleTitle,
   facilitySupportsDivisions,
   sportOptions,
   surfaceOptionsForKind,
@@ -26,6 +31,10 @@ import { SynqSelect } from '@/components/portal/SynqSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import {
+  facilitySportOptionsForClub,
+  type ClubPracticedSport,
+} from '@/lib/club-practiced-sports';
 import { cn } from '@/lib/utils';
 
 const initial: FacilityActionState = { ok: false };
@@ -36,9 +45,11 @@ function parseDays(value: string | undefined) {
 
 type Props = {
   facility?: ClubFacility | null;
+  onSaved?: (facilityId: string) => void;
+  practicedSports?: ClubPracticedSport[];
 };
 
-export function FacilityForm({ facility }: Props) {
+export function FacilityForm({ facility, practicedSports, onSaved }: Props) {
   const router = useRouter();
   const bound = facility
     ? updateFacility.bind(null, facility.id)
@@ -68,10 +79,32 @@ export function FacilityForm({ facility }: Props) {
     facility?.division_schedule_end ?? ''
   );
   const [isMatchVenue, setIsMatchVenue] = useState(facility?.is_match_venue ?? false);
+  const bookingDefaults = defaultBookingConfigForKind(facility?.facility_kind ?? 'football_11');
+  const [reservationCapacity, setReservationCapacity] = useState(
+    String(facility?.reservation_capacity ?? bookingDefaults.reservation_capacity)
+  );
+  const [slotDurationMinutes, setSlotDurationMinutes] = useState(
+    String(facility?.slot_duration_minutes ?? bookingDefaults.slot_duration_minutes)
+  );
+  const [maxActiveReservationsPerPlayer, setMaxActiveReservationsPerPlayer] = useState(
+    String(
+      facility?.max_active_reservations_per_player ??
+        bookingDefaults.max_active_reservations_per_player
+    )
+  );
+  const [advanceBookingDays, setAdvanceBookingDays] = useState(
+    String(facility?.advance_booking_days ?? bookingDefaults.advance_booking_days)
+  );
 
+  const sportOptionsList = useMemo(
+    () => (practicedSports ? facilitySportOptionsForClub(practicedSports) : sportOptions()),
+    [practicedSports]
+  );
   const kindOptions = useMemo(() => facilityKindOptions(sport), [sport]);
   const surfaceOptions = useMemo(() => surfaceOptionsForKind(facilityKind), [facilityKind]);
   const showDivisionType = facilitySupportsDivisions(facilityKind);
+  const showMatchVenue = facilityAllowsMatchVenue(facilityKind);
+  const showReservations = facilityKindSupportsReservations(facilityKind);
 
   const draftFacility = useMemo(
     (): ClubFacility => ({
@@ -88,7 +121,13 @@ export function FacilityForm({ facility }: Props) {
       division_schedule_days: divisionScheduleDays.join(','),
       division_schedule_start: divisionScheduleStart,
       division_schedule_end: divisionScheduleEnd,
-      is_match_venue: isMatchVenue,
+      is_match_venue: showMatchVenue ? isMatchVenue : false,
+      supports_reservations: showReservations,
+      reservation_capacity: Number(reservationCapacity) || 1,
+      slot_duration_minutes: Number(slotDurationMinutes) || 60,
+      booking_mode: defaultBookingConfigForKind(facilityKind).booking_mode,
+      max_active_reservations_per_player: Number(maxActiveReservationsPerPlayer) || 1,
+      advance_booking_days: Number(advanceBookingDays) || 7,
       availability_note: null,
       notes: facility?.notes ?? null,
       active: true,
@@ -107,18 +146,27 @@ export function FacilityForm({ facility }: Props) {
       divisionScheduleStart,
       divisionScheduleEnd,
       isMatchVenue,
+      showMatchVenue,
+      showReservations,
+      reservationCapacity,
+      slotDurationMinutes,
+      maxActiveReservationsPerPlayer,
+      advanceBookingDays,
     ]
   );
 
   const showDivisionSchedule = facilityHasSharedDivisions(draftFacility);
 
   useEffect(() => {
-    if (state.ok) {
-      const target = state.facilityId ?? facility?.id;
-      router.push(target ? `/portal/club/instalaciones/${target}` : '/portal/club/instalaciones');
-      router.refresh();
+    if (!state.ok) return;
+    const target = state.facilityId ?? facility?.id;
+    if (target && onSaved) {
+      onSaved(target);
+      return;
     }
-  }, [state.ok, state.facilityId, facility?.id, router]);
+    router.push(target ? `/portal/club/instalaciones?facility=${target}` : '/portal/club/instalaciones');
+    router.refresh();
+  }, [state.ok, state.facilityId, facility?.id, onSaved, router]);
 
   const handleSportChange = (value: string) => {
     const nextSport = value as ClubSport;
@@ -146,6 +194,14 @@ export function FacilityForm({ facility }: Props) {
     if (!surfaces.find((option) => option.value === surfaceType)) {
       setSurfaceType(surfaces[0]?.value ?? '');
     }
+    if (!facilityAllowsMatchVenue(nextKind)) {
+      setIsMatchVenue(false);
+    }
+    const nextBooking = defaultBookingConfigForKind(nextKind);
+    setReservationCapacity(String(nextBooking.reservation_capacity));
+    setSlotDurationMinutes(String(nextBooking.slot_duration_minutes));
+    setMaxActiveReservationsPerPlayer(String(nextBooking.max_active_reservations_per_player));
+    setAdvanceBookingDays(String(nextBooking.advance_booking_days));
   };
 
   const handleDivisionModeChange = (value: string) => {
@@ -187,12 +243,12 @@ export function FacilityForm({ facility }: Props) {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Deporte
+              Deporte / ámbito
             </label>
             <SynqSelect
               value={sport}
               onChange={handleSportChange}
-              options={sportOptions()}
+              options={sportOptionsList}
               placeholder="Seleccionar deporte"
             />
           </div>
@@ -250,30 +306,107 @@ export function FacilityForm({ facility }: Props) {
             />
           </div>
 
-          <div className="md:col-span-2">
-            <label
-              className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-lg border border-primary/20 p-3 transition-colors',
-                isMatchVenue && 'border-primary/40 bg-primary/5'
-              )}
-            >
+          {showMatchVenue ? (
+            <div className="md:col-span-2">
+              <label
+                className={cn(
+                  'flex cursor-pointer items-start gap-3 rounded-lg border border-primary/20 p-3 transition-colors',
+                  isMatchVenue && 'border-primary/40 bg-primary/5'
+                )}
+              >
+                <input
+                  type="checkbox"
+                  name="isMatchVenue"
+                  checked={isMatchVenue}
+                  onChange={(event) => setIsMatchVenue(event.target.checked)}
+                  className="mt-0.5 size-4 rounded border-primary/40 accent-primary"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-foreground">
+                    Sede de partidos del club
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    Marca si esta instalación puede usarse como sede oficial para jugar partidos.
+                  </span>
+                </span>
+              </label>
+            </div>
+          ) : null}
+
+          {showReservations ? (
+            <div className="md:col-span-2 space-y-4">
+              <div className="rounded-lg border border-primary/25 bg-primary/5 p-4">
+                <p className="text-sm font-medium text-foreground">Gestión de reservas</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Las familias reservan desde <span className="text-primary">/familias</span>.
+                  {facilityKind === 'gym'
+                    ? ' El gimnasio confirma al instante si hay aforo libre.'
+                    : ' La fisioterapia requiere aprobación del fisio.'}
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Aforo por franja
+                  </label>
+                  <Input
+                    name="reservationCapacity"
+                    type="number"
+                    min={1}
+                    value={reservationCapacity}
+                    onChange={(event) => setReservationCapacity(event.target.value)}
+                    className="border-primary/30 bg-background/80"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Duración franja (min)
+                  </label>
+                  <Input
+                    name="slotDurationMinutes"
+                    type="number"
+                    min={15}
+                    step={15}
+                    value={slotDurationMinutes}
+                    onChange={(event) => setSlotDurationMinutes(event.target.value)}
+                    className="border-primary/30 bg-background/80"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Máx. reservas activas / jugador
+                  </label>
+                  <Input
+                    name="maxActiveReservationsPerPlayer"
+                    type="number"
+                    min={1}
+                    value={maxActiveReservationsPerPlayer}
+                    onChange={(event) => setMaxActiveReservationsPerPlayer(event.target.value)}
+                    className="border-primary/30 bg-background/80"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Antelación máxima (días)
+                  </label>
+                  <Input
+                    name="advanceBookingDays"
+                    type="number"
+                    min={1}
+                    value={advanceBookingDays}
+                    onChange={(event) => setAdvanceBookingDays(event.target.value)}
+                    className="border-primary/30 bg-background/80"
+                  />
+                </div>
+              </div>
               <input
-                type="checkbox"
-                name="isMatchVenue"
-                checked={isMatchVenue}
-                onChange={(event) => setIsMatchVenue(event.target.checked)}
-                className="mt-0.5 size-4 rounded border-primary/40 accent-primary"
+                type="hidden"
+                name="bookingMode"
+                value={defaultBookingConfigForKind(facilityKind).booking_mode}
+                readOnly
               />
-              <span>
-                <span className="block text-sm font-medium text-foreground">
-                  Sede de partidos del club
-                </span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">
-                  Marca si esta instalación puede usarse como sede oficial para jugar partidos.
-                </span>
-              </span>
-            </label>
-          </div>
+            </div>
+          ) : null}
 
           <div
             className={cn(
@@ -282,8 +415,8 @@ export function FacilityForm({ facility }: Props) {
             )}
           >
             <ScheduleBlockFields
-              title="Horario habitual del campo"
-              hint="Días y franja en los que la instalación está disponible en general (L · M · X · J · V · S · D)."
+              title={facilityScheduleTitle(facilityKind)}
+              hint={facilityScheduleHint(facilityKind)}
               days={availabilityDays}
               onDaysChange={setAvailabilityDays}
               start={availabilityStart}

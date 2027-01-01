@@ -20,8 +20,50 @@ import {
 } from '@/lib/methodology-objectives';
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { assertCanEditMethodology } from '@/lib/methodology-access-server';
+import type { ClubPracticedSport } from '@/lib/club-practiced-sports';
+import { resolveActiveSport } from '@/lib/sport-context';
+import { parsePracticedSports } from '@/lib/club-practiced-sports';
 
 export type ActionState = { ok: boolean; message?: string; id?: string };
+
+const ALLOWED_SPORTS = new Set<ClubPracticedSport>([
+  'football',
+  'futsal',
+  'basketball',
+  'volleyball',
+  'handball',
+  'waterpolo',
+]);
+
+function parseSportValue(value: string | null | undefined): ClubPracticedSport {
+  const sport = String(value ?? 'football').trim() as ClubPracticedSport;
+  return ALLOWED_SPORTS.has(sport) ? sport : 'football';
+}
+
+async function clubPracticedSports(clubId: string): Promise<ClubPracticedSport[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from('synq_clubs')
+    .select('practiced_sports')
+    .eq('id', clubId)
+    .maybeSingle();
+  return parsePracticedSports(data?.practiced_sports);
+}
+
+async function resolveMethodologySport(
+  clubId: string,
+  requested?: string | null
+): Promise<ClubPracticedSport> {
+  const practiced = await clubPracticedSports(clubId);
+  return resolveActiveSport(practiced, requested);
+}
+
+async function guardMethodologyWrite(): Promise<ActionState | null> {
+  const access = await assertCanEditMethodology();
+  if (!access.ok) return { ok: false, message: 'forbidden' };
+  return null;
+}
 
 function slotInsertRows(
   microcycleId: string,
@@ -72,6 +114,9 @@ export async function createExercise(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  const denied = await guardMethodologyWrite();
+  if (denied) return denied;
+
   const clubId = await requireClubId();
   const userId = await requireUserId();
   if (!clubId) return { ok: false, message: 'unauthorized' };
@@ -83,6 +128,10 @@ export async function createExercise(
   const drawingRaw = String(formData.get('drawingJson') ?? '{"strokes":[]}');
   const categorySlug = String(formData.get('categorySlug') ?? '').trim();
   const returnTo = String(formData.get('returnTo') ?? '').trim();
+  const sport = await resolveMethodologySport(
+    clubId,
+    String(formData.get('sport') ?? '').trim() || null
+  );
 
   let drawing_json;
   try {
@@ -96,6 +145,7 @@ export async function createExercise(
     .from('synq_exercises')
     .insert({
       club_id: clubId,
+      sport,
       title: legacy.title,
       objectives: legacy.objectives,
       duration_min: legacy.duration_min,
@@ -127,6 +177,9 @@ export async function updateExercise(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  const denied = await guardMethodologyWrite();
+  if (denied) return denied;
+
   const clubId = await requireClubId();
   if (!clubId) return { ok: false, message: 'unauthorized' };
 
@@ -135,6 +188,10 @@ export async function updateExercise(
 
   const legacy = sheetToLegacyFields(sheet);
   const drawingRaw = String(formData.get('drawingJson') ?? '{"strokes":[]}');
+  const sport = await resolveMethodologySport(
+    clubId,
+    String(formData.get('sport') ?? '').trim() || null
+  );
 
   let drawing_json;
   try {
@@ -147,6 +204,7 @@ export async function updateExercise(
   const { error } = await supabase
     .from('synq_exercises')
     .update({
+      sport,
       title: legacy.title,
       objectives: legacy.objectives,
       duration_min: legacy.duration_min,
@@ -167,7 +225,44 @@ export async function updateExercise(
   return { ok: true };
 }
 
+export async function updateExerciseDrawing(
+  exerciseId: string,
+  drawingRaw: string
+): Promise<ActionState> {
+  const denied = await guardMethodologyWrite();
+  if (denied) return denied;
+
+  const clubId = await requireClubId();
+  if (!clubId) return { ok: false, message: 'unauthorized' };
+
+  let drawing_json;
+  try {
+    drawing_json = parseDrawingJson(JSON.parse(drawingRaw));
+  } catch {
+    return { ok: false, message: 'validation' };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from('synq_exercises')
+    .update({
+      drawing_json,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', exerciseId)
+    .eq('club_id', clubId);
+
+  if (error) return { ok: false, message: 'error' };
+
+  revalidatePath('/portal/metodologia/ejercicios');
+  revalidatePath(`/portal/metodologia/ejercicios/${exerciseId}`);
+  return { ok: true };
+}
+
 export async function deleteExercise(exerciseId: string): Promise<ActionState> {
+  const denied = await guardMethodologyWrite();
+  if (denied) return denied;
+
   const clubId = await requireClubId();
   if (!clubId) return { ok: false, message: 'unauthorized' };
 
@@ -198,15 +293,29 @@ export async function createMicrocycle(
   const teamId = String(formData.get('teamId') ?? '').trim() || null;
   const weekStart = String(formData.get('weekStart') ?? '').trim() || null;
   const weekNumber = parseInt(String(formData.get('weekNumber') ?? ''), 10);
+  const sportParam = String(formData.get('sport') ?? '').trim() || null;
 
   if (!title) return { ok: false, message: 'validation' };
 
   const supabase = await createClient();
+
+  let sport = await resolveMethodologySport(clubId, sportParam);
+  if (teamId) {
+    const { data: team } = await supabase
+      .from('synq_teams')
+      .select('sport')
+      .eq('id', teamId)
+      .eq('club_id', clubId)
+      .maybeSingle();
+    if (team?.sport) sport = parseSportValue(team.sport);
+  }
+
   const { data, error } = await supabase
     .from('synq_microcycles')
     .insert({
       club_id: clubId,
       team_id: teamId,
+      sport,
       title,
       week_label: weekLabel,
       week_start: weekStart,
@@ -387,13 +496,21 @@ export async function deleteMicrocycle(microcycleId: string): Promise<ActionStat
 // ——— Objetivos por categoría ———
 
 export async function loadMethodologyObjectives(
-  clubId: string
+  clubId: string,
+  sport?: string | null
 ): Promise<MethodologyObjectivesMap> {
+  const activeSport = await resolveMethodologySport(clubId, sport);
+
+  if (await isDemoActive()) {
+    return mergeMethodologyObjectives(null);
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('synq_methodology_objectives')
     .select('objectives_json')
     .eq('club_id', clubId)
+    .eq('sport', activeSport)
     .maybeSingle();
 
   if (error) {
@@ -411,10 +528,17 @@ export async function updateCategoryObjectives(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  const denied = await guardMethodologyWrite();
+  if (denied) return denied;
+
   const clubId = await requireClubId();
   if (!clubId) return { ok: false, message: 'unauthorized' };
 
   const slug = categorySlug as CanteraCategorySlug;
+  const sport = await resolveMethodologySport(
+    clubId,
+    String(formData.get('sport') ?? '').trim() || null
+  );
   const dimensions: Partial<CategoryObjectives> = {};
 
   for (const key of ['technique', 'tactics', 'physical', 'psychological', 'rules'] as const) {
@@ -435,6 +559,7 @@ export async function updateCategoryObjectives(
     .from('synq_methodology_objectives')
     .select('objectives_json')
     .eq('club_id', clubId)
+    .eq('sport', sport)
     .maybeSingle();
 
   const current =
@@ -449,6 +574,7 @@ export async function updateCategoryObjectives(
 
   const { error } = await supabase.from('synq_methodology_objectives').upsert({
     club_id: clubId,
+    sport,
     objectives_json: next,
     updated_at: new Date().toISOString(),
   });
@@ -466,6 +592,9 @@ export async function upsertCategoryGoal(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  const denied = await guardMethodologyWrite();
+  if (denied) return denied;
+
   const clubId = await requireClubId();
   if (!clubId) return { ok: false, message: 'unauthorized' };
 
@@ -511,50 +640,65 @@ export async function createChangeRequest(
   const teamId = String(formData.get('teamId') ?? '').trim() || null;
   const sessionLabel = String(formData.get('sessionLabel') ?? '').trim() || null;
   const microcycleId = String(formData.get('microcycleId') ?? '').trim() || null;
+  const requestTypeRaw = String(formData.get('requestType') ?? 'methodology').trim();
+  const requestType =
+    requestTypeRaw === 'cantera' || requestTypeRaw === 'mixed' ? requestTypeRaw : 'methodology';
 
   if (!reason) return { ok: false, message: 'validation' };
 
   if (await isDemoActive()) {
     revalidatePath('/portal/metodologia/solicitudes');
+    revalidatePath('/portal/entrenador');
     return { ok: true, id: `demo-request-${Date.now()}` };
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from('synq_change_requests').insert({
-    club_id: clubId,
-    exercise_id: exerciseId,
-    microcycle_slot_id: slotId,
-    team_id: teamId,
-    session_label: sessionLabel,
-    microcycle_id: microcycleId,
-    requested_by: userId,
-    reason,
-    status: 'pending',
-  });
+  const { data, error } = await supabase
+    .from('synq_change_requests')
+    .insert({
+      club_id: clubId,
+      exercise_id: exerciseId,
+      microcycle_slot_id: slotId,
+      team_id: teamId,
+      session_label: sessionLabel,
+      microcycle_id: microcycleId,
+      requested_by: userId,
+      reason,
+      status: 'pending',
+      request_type: requestType,
+    })
+    .select('id')
+    .single();
 
   if (error) return { ok: false, message: 'error' };
 
+  const { notifyApproversForRequest } = await import('@/app/actions/change-requests');
+  const teamName = teamId
+    ? (
+        await supabase.from('synq_teams').select('name').eq('id', teamId).maybeSingle()
+      ).data?.name
+    : null;
+  const title = teamName
+    ? `Nueva solicitud · ${teamName}`
+    : 'Nueva solicitud de cambio';
+  const body = sessionLabel ? `${sessionLabel}: ${reason}` : reason;
+
+  if (data?.id) {
+    await notifyApproversForRequest(clubId, data.id, requestType, title, body);
+  }
+
   revalidatePath('/portal/metodologia/solicitudes');
-  return { ok: true };
+  revalidatePath('/portal/entrenador');
+  revalidatePath('/portal/metodologia');
+  return { ok: true, id: data?.id };
 }
 
 export async function resolveChangeRequest(
   requestId: string,
-  status: 'approved' | 'rejected'
+  status: 'approved' | 'rejected',
+  resolutionNote?: string
 ): Promise<ActionState> {
-  const clubId = await requireClubId();
-  const userId = await requireUserId();
-  if (!clubId || !userId) return { ok: false, message: 'unauthorized' };
-
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from('synq_change_requests')
-    .update({ status, resolved_by: userId })
-    .eq('id', requestId)
-    .eq('club_id', clubId);
-
-  if (error) return { ok: false, message: 'error' };
-
-  revalidatePath('/portal/metodologia/solicitudes');
-  return { ok: true };
+  const { resolveChangeRequestWithNote } = await import('@/app/actions/change-requests');
+  const result = await resolveChangeRequestWithNote(requestId, status, resolutionNote);
+  return { ok: result.ok, message: result.message };
 }

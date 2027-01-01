@@ -7,7 +7,9 @@
     "dev:clean": "rm -rf .next && next dev -p 9100",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "brand:export": "node scripts/generate-wordmark-paths.mjs && node scripts/sync-brand-svgs.mjs && node scripts/export-brand-png.mjs",
+    "supabase:bundle": "node scripts/bundle-supabase-migrations.mjs"
   },
   "dependencies": {
     "@radix-ui/react-accordion": "^1.2.14",
@@ -32,6 +34,7 @@
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "react-konva": "^19.2.5",
+    "recharts": "^2.15.4",
     "tailwind-merge": "^3.6.0",
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2"
