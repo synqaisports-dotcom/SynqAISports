@@ -1,4 +1,4 @@
-import { DEMO_COOKIE } from '@/lib/demo-constants';
+import { DEMO_COOKIE, DEMO_SESSION_COOKIE } from '@/lib/demo-constants';
 import { NextResponse } from 'next/server';
 
 /** Un clic → cookie demo → redirige al portal (sin login). */
@@ -9,12 +9,14 @@ export async function GET(request: Request) {
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/portal';
 
   const response = NextResponse.redirect(`${origin}${safeNext}`);
-  response.cookies.set(DEMO_COOKIE, '1', {
+  const options = {
     path: '/',
     maxAge: 60 * 60 * 24 * 30,
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     secure: url.protocol === 'https:',
-  });
+  };
+  response.cookies.set(DEMO_COOKIE, '1', options);
+  response.cookies.set(DEMO_SESSION_COOKIE, crypto.randomUUID(), options);
   return response;
 }

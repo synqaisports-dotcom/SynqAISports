@@ -19,21 +19,21 @@ export default async function FamiliasPortalLayout({ children }: Props) {
   const ctx = family;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="portal-dashboard dark min-h-screen bg-background text-foreground [color-scheme:dark]">
       <header className="border-b border-primary/15 bg-card/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
           <Link href="/familias" className="flex min-w-0 items-center gap-3">
             <SynqBrandLockup layout="horizontal" iconSize={28} wordmarkSize="sm" />
             {ctx ? (
-              <span className="truncate text-sm text-muted-foreground">{ctx.club.name}</span>
+              <span className="hidden truncate text-sm text-muted-foreground sm:inline">{ctx.club.name}</span>
             ) : null}
           </Link>
           {ctx ? (
-            <nav className="flex items-center gap-4 text-sm">
-              <Link href="/familias" className="text-muted-foreground hover:text-primary">
+            <nav className="flex shrink-0 items-center gap-1 text-sm">
+              <Link href="/familias" className="flex h-11 items-center px-2 text-muted-foreground hover:text-primary">
                 Inicio
               </Link>
-              <Link href="/familias/reservas" className="text-muted-foreground hover:text-primary">
+              <Link href="/familias/reservas" className="flex h-11 items-center px-2 text-muted-foreground hover:text-primary">
                 Reservas
               </Link>
               <span className="hidden text-xs text-muted-foreground sm:inline">

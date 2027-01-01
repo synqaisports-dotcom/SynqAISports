@@ -19,7 +19,7 @@ export function PortalShell({
   demoMode,
 }: Props) {
   return (
-    <PortalSidebarProvider clubName={clubName}>
+    <PortalSidebarProvider role={role}>
       <PortalHeader
         clubName={clubName}
         clubLogoUrl={clubLogoUrl}

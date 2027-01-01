@@ -1,3 +1,4 @@
+import { teamSportLabel } from '@/lib/teams-list-print';
 import type { CanteraCategory } from '@/lib/cantera-categories';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -31,7 +32,7 @@ type Props = {
 };
 
 export function TeamViewSections({ team, category }: Props) {
-  const sportLabel = team.sport === 'futsal' ? 'Fútbol sala' : 'Fútbol';
+  const sportLabel = teamSportLabel(team.sport);
 
   return (
     <Card className="h-fit border border-primary/25">

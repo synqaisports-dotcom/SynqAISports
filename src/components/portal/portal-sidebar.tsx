@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { SynqBrandLockup } from '@/components/brand/SynqBrandLockup';
-import { portalNavGroups } from '@/config/portal-nav';
+import { portalNavForRole } from '@/config/portal-nav';
 import { PortalNavMenu } from '@/components/portal/PortalNavMenu';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -16,6 +16,7 @@ const EXPANDED_PX = 272;
 const HOVER_COLLAPSE_MS = 220;
 
 type PortalSidebarContextValue = {
+  role: string;
   expanded: boolean;
   isMobile: boolean;
   mobileOpen: boolean;
@@ -65,10 +66,11 @@ function SidebarBrand({ expanded }: { expanded: boolean }) {
 }
 
 function SidebarNav({ expanded }: { expanded: boolean }) {
+  const { role } = usePortalSidebar();
   return (
     <ScrollArea className="min-h-0 flex-1">
       <div className={cn('py-4', expanded ? 'px-2.5' : 'px-1.5')}>
-        {portalNavGroups.map((group, index) => (
+        {portalNavForRole(role).map((group, index) => (
           <div key={group.label} className={cn(index > 0 && 'mt-3')}>
             {!expanded && index > 0 ? (
               <div className="mx-auto mb-3 h-px w-5 bg-gradient-to-r from-transparent via-primary/25 to-transparent" aria-hidden />
@@ -105,10 +107,10 @@ function SidebarPanel({ expanded }: { expanded: boolean }) {
 
 type ProviderProps = {
   children: React.ReactNode;
-  clubName: string;
+  role: string;
 };
 
-export function PortalSidebarProvider({ children, clubName }: ProviderProps) {
+export function PortalSidebarProvider({ children, role }: ProviderProps) {
   const isMobile = useIsMobile();
   const [hovered, setHovered] = React.useState(false);
   const [pinned, setPinned] = React.useState(false);
@@ -165,6 +167,7 @@ export function PortalSidebarProvider({ children, clubName }: ProviderProps) {
 
   const contextValue = React.useMemo<PortalSidebarContextValue>(
     () => ({
+      role,
       expanded,
       isMobile,
       mobileOpen,
@@ -173,7 +176,7 @@ export function PortalSidebarProvider({ children, clubName }: ProviderProps) {
       expand,
       collapse,
     }),
-    [expanded, isMobile, mobileOpen, toggleMobile, expand, collapse]
+    [role, expanded, isMobile, mobileOpen, toggleMobile, expand, collapse]
   );
 
   return (

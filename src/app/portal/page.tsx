@@ -2,13 +2,15 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Calendar,
-  ClipboardList,
   Smartphone,
-  TrendingUp,
+  Trophy,
   Users,
 } from 'lucide-react';
+import { loadClubEvents, loadTimeZone } from '@/lib/club-day-data';
+import { eventTitle } from '@/lib/club-events';
+import { clubDayLabel, clubHour } from '@/lib/club-time';
 import { createClient } from '@/lib/supabase/server';
-import { countActivePlayers, getStaffContext } from '@/lib/portal';
+import { clubPrice, countActivePlayers, getStaffContext } from '@/lib/portal';
 import { redirect } from 'next/navigation';
 import { PageContainer } from '@/components/portal/PageContainer';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,11 +21,18 @@ export default async function PortalHomePage() {
   const ctx = await getStaffContext(supabase);
   if (!ctx) redirect('/login');
 
-  const activePlayers = await countActivePlayers(supabase, ctx.club.id);
+  const now = new Date();
+  const [activePlayers, timeZone, events] = await Promise.all([
+    countActivePlayers(supabase, ctx.club.id),
+    loadTimeZone(ctx.club.id),
+    loadClubEvents(ctx.club.id, null, now.toISOString(), new Date(now.getTime() + 30 * 86_400_000).toISOString()),
+  ]);
+  const nextMatch = events.find((event) => event.kind === 'match' && (event.status === 'scheduled' || event.status === 'live'));
   const foundingBadge = ctx.club.is_founding
     ? 'Founding — año 1 sin cuota'
     : 'Club socio';
 
+  const price = clubPrice(ctx.club);
   const kpis = [
     {
       label: 'Jugadores activos',
@@ -32,15 +41,15 @@ export default async function PortalHomePage() {
       icon: Users,
     },
     {
-      label: 'Cuota familiar',
-      value: `${ctx.club.family_fee_annual_eur} €`,
-      hint: 'Por jugador / año',
-      icon: TrendingUp,
+      label: 'Próximo partido',
+      value: nextMatch ? `${clubDayLabel(nextMatch.starts_at, timeZone)}, ${clubHour(nextMatch.starts_at, timeZone)}` : 'Sin fecha',
+      hint: nextMatch ? eventTitle(nextMatch) : 'Créalo en la agenda',
+      icon: Trophy,
     },
     {
       label: 'Tarifa SynqAI',
-      value: `${ctx.club.synq_rate_per_user_eur} €`,
-      hint: 'Por usuario / mes',
+      value: price.rate,
+      hint: price.cap ? `Por jugador y mes, máximo ${price.cap}` : 'Por jugador activo y mes',
       icon: Smartphone,
     },
     {
@@ -54,9 +63,11 @@ export default async function PortalHomePage() {
   ];
 
   const quickLinks = [
+    { href: '/portal/agenda', title: 'Agenda', text: 'Partidos, convocatorias, asistencia y marcador.' },
+    { href: '/portal/avisos', title: 'Avisos', text: 'Mensajes para las familias.' },
     { href: '/portal/cantera', title: 'Cantera', text: 'Equipos, jugadores y categorías.' },
     { href: '/portal/metodologia/resumen', title: 'Metodología', text: 'Ejercicios, microciclos y PDF.' },
-    { href: '/portal/club', title: 'Datos del club', text: 'Perfil, contacto y tarifas.' },
+    { href: '/portal/club', title: 'Datos del club', text: 'Perfil y contacto.' },
   ];
 
   return (
@@ -95,16 +106,6 @@ export default async function PortalHomePage() {
           </Card>
         ))}
       </div>
-
-      <Card className="mt-6 border-dashed">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardList className="h-4 w-4 text-primary" />
-            Próximos módulos
-          </CardTitle>
-          <CardDescription>Patrocinadores, pantallas LED y torneos.</CardDescription>
-        </CardHeader>
-      </Card>
     </PageContainer>
   );
 }

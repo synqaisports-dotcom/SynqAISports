@@ -1,5 +1,6 @@
 'use client';
 
+import { clubPracticedSportOptions } from '@/lib/club-practiced-sports';
 import { useEffect, useMemo, useState } from 'react';
 import { useFormState } from 'react-dom';
 import { updateTeam, type ActionState } from '@/app/actions/cantera';
@@ -44,7 +45,7 @@ export function TeamEditForm({
 }: Props) {
   const bound = updateTeam.bind(null, teamId);
   const [state, action, pending] = useFormState(bound, initial);
-  const [sport, setSport] = useState(initialSport === 'futsal' ? 'futsal' : 'football');
+  const [sport, setSport] = useState(initialSport || 'football');
   const availableLetters = useMemo(() => {
     const opts = teamLetterOptions(usedLetters);
     if (initialLetter && !opts.find((o) => o.value === initialLetter)) {
@@ -103,10 +104,7 @@ export function TeamEditForm({
             <SynqSelect
               value={sport}
               onChange={setSport}
-              options={[
-                { value: 'football', label: 'Fútbol' },
-                { value: 'futsal', label: 'Fútbol sala' },
-              ]}
+              options={clubPracticedSportOptions()}
             />
             <input type="hidden" name="sport" value={sport} readOnly />
           </div>

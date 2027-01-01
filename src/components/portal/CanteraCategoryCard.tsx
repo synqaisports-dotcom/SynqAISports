@@ -1,5 +1,6 @@
 'use client';
 
+import { teamSportLabel } from '@/lib/teams-list-print';
 import Link from 'next/link';
 import { Eye, Pencil, Plus } from 'lucide-react';
 import type { CanteraCategory, CanteraTeamRow } from '@/lib/cantera-categories';
@@ -82,7 +83,7 @@ function CanteraTeamRowCard({
   team: CanteraTeamRow;
   category: CanteraCategory;
 }) {
-  const sportLabel = team.sport === 'futsal' ? 'Fútbol sala' : 'Fútbol';
+  const sportLabel = teamSportLabel(team.sport);
 
   return (
     <ProfileRowCard

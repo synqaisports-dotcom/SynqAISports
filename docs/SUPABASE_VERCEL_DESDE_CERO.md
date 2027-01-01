@@ -37,9 +37,23 @@ Mismas migraciones en ambos; solo cambian las claves.
 
 ---
 
-## 2. Ejecutar el esquema (29 migraciones)
+## 2. Ejecutar el esquema
 
-### Opción A — Un solo pegado (recomendado)
+### Opción A — Script (recomendado)
+
+```bash
+SYNQ_DB_URL='cadena de conexión' scripts/apply-migrations.sh
+```
+
+La cadena está en Supabase → **Connect** → **Session pooler**. El script aplica lo que falte y apunta lo que ya está, así que sirve también para las siguientes versiones.
+
+Si la base ya tenía el esquema antes de usar el script, la primera vez indica desde qué migración faltan:
+
+```bash
+SYNQ_DB_URL='cadena de conexión' scripts/apply-migrations.sh --desde 20270101100000
+```
+
+### Opción B — Un solo pegado
 
 En tu máquina, en la raíz del repo:
 
@@ -52,10 +66,6 @@ Se genera `supabase/.bundle/full_schema.sql`.
 En Supabase → **SQL Editor** → **New query** → pega todo el archivo → **Run**.
 
 Si algo falla, copia el error: suele ser porque el proyecto no estaba vacío o ya se ejecutó parte del esquema.
-
-### Opción B — Archivo por archivo
-
-Ejecuta en orden alfabético todo lo que hay en `supabase/migrations/` (29 archivos). Lista completa en `supabase/README.md`.
 
 ---
 
@@ -127,9 +137,9 @@ Vercel → tu proyecto SynqAI → **Settings** → **Environment Variables**
 | `SUPABASE_SERVICE_ROLE_KEY` | clave de producción | clave de pruebas |
 | `SYNQ_ADMIN_EMAILS` | emails de SynqAI, separados por comas | igual |
 | `NEXT_PUBLIC_SITE_URL` | `https://www.synqai.net` | no ponerla |
-| `SYNQ_VERCEL_DEMO` | **no ponerla** | opcional |
+| `SYNQ_VERCEL_DEMO` y `NEXT_PUBLIC_SYNQ_DEMO_MODE` | **no ponerla** | opcional |
 
-`SYNQ_VERCEL_DEMO=true` obliga a todo el mundo a usar la demo, así que nadie podría entrar en su club. No hace falta para enseñarla: `/demo` la abre a quien la pida.
+`SYNQ_VERCEL_DEMO=true` o `NEXT_PUBLIC_SYNQ_DEMO_MODE=true` obligan a todo el mundo a usar la demo, así que nadie podría entrar en su club. No hace falta para enseñarla: `/demo` la abre a quien la pida.
 
 La demo usa datos de ejemplo, no guarda cambios y no lee datos de ningún club.
 

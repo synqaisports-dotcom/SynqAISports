@@ -1,3 +1,4 @@
+import { clubPrice } from '@/lib/portal';
 import type { ReactNode } from 'react';
 import type { ClubRow } from '@/lib/portal';
 import {
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function ClubProfileSheet({ club, actions }: Props) {
+  const price = clubPrice(club);
   const fichaFields = [
     { label: 'Slug', value: club.slug },
     { label: 'País', value: club.country_code },
@@ -25,7 +27,7 @@ export function ClubProfileSheet({ club, actions }: Props) {
     { label: 'Dirección', value: club.address ?? '—' },
     { label: 'Jugadores (ref.)', value: String(club.players_count) },
     { label: 'Cuota familiar', value: `${club.family_fee_annual_eur} €/año` },
-    { label: 'Tarifa SynqAI', value: `${club.synq_rate_per_user_eur} €/usuario/mes` },
+    { label: 'Tarifa SynqAI', value: `${price.rate} por jugador activo y mes${price.cap ? ` (máximo ${price.cap})` : ''}` },
     { label: 'Código invitación', value: club.invite_code ?? '—' },
   ];
 
@@ -44,7 +46,7 @@ export function ClubProfileSheet({ club, actions }: Props) {
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Tarifa SynqAI</p>
-            <p className="text-lg font-semibold">{club.synq_rate_per_user_eur} €/mes</p>
+            <p className="text-lg font-semibold">{price.rate}/jugador</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Contacto</p>
