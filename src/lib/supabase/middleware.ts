@@ -1,4 +1,4 @@
-import { isDemoModeEnv, isDemoRequest } from '@/lib/demo-constants';
+import { isDemoRequest } from '@/lib/demo-constants';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -66,13 +66,6 @@ export async function updateSession(request: NextRequest) {
       `${request.nextUrl.pathname}${request.nextUrl.search}`
     );
     return NextResponse.redirect(loginUrl);
-  }
-
-  if (user && request.nextUrl.pathname === '/login' && !isDemoRequest(request) && !isDemoModeEnv()) {
-    const portalUrl = request.nextUrl.clone();
-    portalUrl.pathname = '/portal';
-    portalUrl.search = '';
-    return NextResponse.redirect(portalUrl);
   }
 
   return supabaseResponse;
