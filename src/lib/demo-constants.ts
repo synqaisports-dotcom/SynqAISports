@@ -1,4 +1,6 @@
 export const DEMO_COOKIE = 'synq_demo';
+/** Separa lo que toca cada visitante de la demo. */
+export const DEMO_SESSION_COOKIE = 'synq_demo_session';
 
 export const DEMO_CLUB_ID = '00000000-0000-4000-8000-000000000001';
 
