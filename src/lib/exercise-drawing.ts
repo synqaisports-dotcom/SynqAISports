@@ -127,6 +127,7 @@ export type StudioTool =
   | 'shape-curve'
   | 'shape-wave'
   | 'shape-rect'
+  | 'shape-circle'
   | 'shape-text'
   | MaterialKind;
 
@@ -177,6 +178,18 @@ export type RectShapeElement = {
   width: number;
   height: number;
   rotation: number;
+  fill: string;
+  fillOpacity: number;
+  style: StrokeStyle;
+  opacity: number;
+};
+
+export type CircleShapeElement = {
+  id: string;
+  type: 'shape-circle';
+  x: number;
+  y: number;
+  radius: number;
   fill: string;
   fillOpacity: number;
   style: StrokeStyle;
@@ -235,6 +248,7 @@ export type DrawingElement =
   | CurveShapeElement
   | WaveShapeElement
   | RectShapeElement
+  | CircleShapeElement
   | TextShapeElement
   | MaterialElement;
 
@@ -300,6 +314,7 @@ function isV3Element(value: unknown): value is DrawingElement {
     t === 'shape-curve' ||
     t === 'shape-wave' ||
     t === 'shape-rect' ||
+    t === 'shape-circle' ||
     t === 'shape-text' ||
     t === 'material'
   );
@@ -740,6 +755,18 @@ export function defaultDraftForTool(
         opacity: DEFAULT_ELEMENT_OPACITY,
       };
     }
+    case 'shape-circle':
+      return {
+        id,
+        type: 'shape-circle',
+        x: x1,
+        y: y1,
+        radius: 0.02,
+        fill: style.color,
+        fillOpacity: DEFAULT_RECT_FILL_OPACITY,
+        style: { ...style, dash: true },
+        opacity: DEFAULT_ELEMENT_OPACITY,
+      };
     case 'shape-text':
       return {
         id,
@@ -771,7 +798,8 @@ export function defaultDraftForTool(
         tool === 'ball' ||
         tool === 'goal' ||
         tool === 'hurdle' ||
-        tool === 'ladder'
+        tool === 'ladder' ||
+        tool === 'sports-arrow'
       ) {
         return {
           id,
@@ -800,7 +828,8 @@ export function isMaterialTool(tool: StudioTool): tool is MaterialKind {
     tool === 'ball' ||
     tool === 'goal' ||
     tool === 'hurdle' ||
-    tool === 'ladder'
+    tool === 'ladder' ||
+    tool === 'sports-arrow'
   );
 }
 
@@ -810,7 +839,8 @@ export function isShapeTool(tool: StudioTool): boolean {
     tool === 'shape-arrow' ||
     tool === 'shape-curve' ||
     tool === 'shape-wave' ||
-    tool === 'shape-rect'
+    tool === 'shape-rect' ||
+    tool === 'shape-circle'
   );
 }
 
@@ -851,6 +881,7 @@ export function translateElementBy(
       };
     case 'shape-rect':
       return { x: tx(element.x), y: ty(element.y) };
+    case 'shape-circle':
     case 'shape-text':
       return { x: tx(element.x), y: ty(element.y) };
     case 'material':
@@ -931,6 +962,7 @@ export function duplicateDrawingElement(element: DrawingElement): DrawingElement
         x: bump(element.x),
         y: clamp01(element.y + oy),
       };
+    case 'shape-circle':
     case 'shape-text':
       return {
         ...element,

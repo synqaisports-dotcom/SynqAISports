@@ -160,6 +160,26 @@ function ReadonlyElement({
     );
   }
 
+  if (element.type === 'shape-circle') {
+    const p = normToPx(element.x, element.y, fieldRect);
+    return (
+      <Circle
+        key={element.id}
+        x={p.x}
+        y={p.y}
+        radius={element.radius * fieldRect.width}
+        fill={element.fill}
+        fillOpacity={element.fillOpacity}
+        stroke={element.style.color}
+        strokeOpacity={RECT_STROKE_OPACITY}
+        strokeWidth={element.style.width * RECT_STROKE_WIDTH_FACTOR}
+        opacity={element.opacity}
+        dash={dashArray(element.style)}
+        listening={false}
+      />
+    );
+  }
+
   if (element.type === 'shape-text') {
     const p = normToPx(element.x, element.y, fieldRect);
     const fontSize = textFontSizePx(element.fontSize, fieldRect.width);
