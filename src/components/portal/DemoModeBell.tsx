@@ -14,11 +14,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 type Props = {
-  canPersist: boolean;
   clubName?: string;
 };
 
-export function DemoModeBell({ canPersist, clubName }: Props) {
+export function DemoModeBell({ clubName }: Props) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -42,14 +41,7 @@ export function DemoModeBell({ canPersist, clubName }: Props) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <div className="px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">
-          {canPersist ? (
-            <p>Los cambios se guardan en Supabase.</p>
-          ) : (
-            <p>
-              Solo vista previa. Añade <code className="text-primary">SUPABASE_SERVICE_ROLE_KEY</code>{' '}
-              en Vercel para guardar datos.
-            </p>
-          )}
+          <p>Datos de ejemplo. Los cambios no se guardan.</p>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

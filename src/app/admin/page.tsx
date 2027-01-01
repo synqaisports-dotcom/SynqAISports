@@ -1,6 +1,7 @@
-import { reviewFoundingLead } from '@/app/actions/founding';
-import { listDemoFoundingLeads, type FoundingLead, type FoundingLeadStatus } from '@/lib/demo-founding-store';
-import { hasServiceRoleKey } from '@/lib/demo';
+import { listFoundingLeads } from '@/app/actions/founding';
+import { LeadReviewForm } from '@/components/admin/LeadReviewForm';
+import type { FoundingLead, FoundingLeadStatus } from '@/lib/demo-founding-store';
+import { getAdminMode } from '@/lib/platform-admin';
 
 const STATUS_LABEL: Record<FoundingLeadStatus, string> = {
   pending: 'Pendiente',
@@ -53,39 +54,23 @@ function LeadCard({ lead }: { lead: FoundingLead }) {
           </p>
           <p className="mt-1 text-synq-muted">
             Año 1 sin cuota SynqAI
-            {lead.founding_until ? ` hasta ${formatWhen(lead.founding_until)}` : ''}. Envía el código al
-            contacto. El acceso de director se crea cuando el club tenga usuario.
+            {lead.founding_until ? ` hasta ${formatWhen(lead.founding_until)}` : ''}. Es el código
+            que el club comparte con sus familias.
           </p>
         </div>
       ) : null}
       {lead.status === 'pending' ? (
-        <div className="mt-4 flex flex-wrap gap-2">
-          <form action={reviewFoundingLead}>
-            <input type="hidden" name="id" value={lead.id} />
-            <input type="hidden" name="decision" value="approved" />
-            <button type="submit" className="synq-btn-primary !px-4 !py-2">
-              Aprobar founding
-            </button>
-          </form>
-          <form action={reviewFoundingLead}>
-            <input type="hidden" name="id" value={lead.id} />
-            <input type="hidden" name="decision" value="rejected" />
-            <button type="submit" className="synq-btn-ghost !px-4 !py-2">
-              Rechazar
-            </button>
-          </form>
-        </div>
+        <LeadReviewForm id={lead.id} />
       ) : null}
     </article>
   );
 }
 
 export default async function SynqAdminPage() {
-  const leads = listDemoFoundingLeads();
+  const [leads, mode] = await Promise.all([listFoundingLeads(), getAdminMode()]);
   const pending = leads.filter((lead) => lead.status === 'pending');
   const approved = leads.filter((lead) => lead.status === 'approved');
   const rejected = leads.filter((lead) => lead.status === 'rejected');
-  const persisted = hasServiceRoleKey();
 
   return (
     <div>
@@ -95,9 +80,9 @@ export default async function SynqAdminPage() {
         pasarela de pago: la factura del club se hace aparte.
       </p>
       <p className="mt-3 max-w-2xl text-sm text-synq-muted">
-        {persisted
-          ? 'Hay clave de servicio: al aprobar también se crea el club en Supabase.'
-          : 'Esta bandeja vive en la demo del servidor. Al conectar Supabase con clave de servicio, la aprobación crea el club de verdad.'}
+        {mode === 'demo'
+          ? 'Datos de ejemplo. Nada de lo que hagas aquí crea clubes ni envía correos.'
+          : 'Al aprobar se crea el club y el contacto recibe un correo para crear su contraseña.'}
       </p>
 
       <section className="mt-8 space-y-4">

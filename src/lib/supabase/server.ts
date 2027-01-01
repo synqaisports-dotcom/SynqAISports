@@ -2,8 +2,6 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { isDemoActive } from '@/lib/demo';
-import { createServiceClient } from '@/lib/supabase/service';
-import { isSupabaseConfigured } from '@/lib/supabase/config';
 
 function createAnonServerClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -29,34 +27,33 @@ function createAnonServerClient(cookieStore: Awaited<ReturnType<typeof cookies>>
   });
 }
 
-/** Cliente mínimo para demo sin variables Supabase (solo contexto estático). */
-function createDemoFallbackClient(): SupabaseClient {
-  return createSupabaseClient('https://demo.synqai.local', 'demo-static', {
+/**
+ * Cliente de la demo: sin sesión y sin clave de servicio. Cualquiera puede activar la demo
+ * con una cookie, así que solo debe ver lo mismo que un visitante anónimo.
+ */
+function createDemoClient(): SupabaseClient {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://demo.synqai.local';
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    'demo-static';
+  return createSupabaseClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 
-export async function createClient() {
-  if (await isDemoActive()) {
-    const service = createServiceClient();
-    if (service) return service;
-
-    if (isSupabaseConfigured()) {
-      const cookieStore = await cookies();
-      return createAnonServerClient(cookieStore);
-    }
-
-    return createDemoFallbackClient();
-  }
-
-  const cookieStore = await cookies();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) {
+/** Cliente con la sesión del usuario, aunque el navegador conserve la cookie de demo. */
+export async function createSessionClient(): Promise<SupabaseClient> {
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  ) {
     throw new Error('Supabase no configurado.');
   }
+  return createAnonServerClient(await cookies());
+}
 
-  return createAnonServerClient(cookieStore);
+export async function createClient(): Promise<SupabaseClient> {
+  if (await isDemoActive()) return createDemoClient();
+  return createSessionClient();
 }

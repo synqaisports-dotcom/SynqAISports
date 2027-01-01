@@ -9,7 +9,6 @@ type Props = {
   clubLogoUrl?: string | null;
   role: string;
   demoMode?: boolean;
-  demoCanPersist?: boolean;
 };
 
 export function PortalShell({
@@ -18,7 +17,6 @@ export function PortalShell({
   clubLogoUrl,
   role,
   demoMode,
-  demoCanPersist,
 }: Props) {
   return (
     <PortalSidebarProvider clubName={clubName}>
@@ -27,7 +25,6 @@ export function PortalShell({
         clubLogoUrl={clubLogoUrl}
         role={role}
         demoMode={demoMode}
-        demoCanPersist={demoCanPersist}
       />
       <div className="synq-portal-content flex min-h-0 flex-1 flex-col">{children}</div>
     </PortalSidebarProvider>
