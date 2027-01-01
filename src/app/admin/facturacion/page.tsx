@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { ClubPriceForm } from '@/components/admin/ClubPriceForm';
 import { CloseMonthForm } from '@/components/admin/CloseMonthForm';
 import { billingMonth, loadBilling, type UsageRow } from '@/lib/club-billing';
 
@@ -8,17 +9,23 @@ const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR
 const monthLabel = (month: string) =>
   new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(month));
 
-function UsageList({ rows }: { rows: UsageRow[] }) {
+function UsageList({ rows, editable = false }: { rows: UsageRow[]; editable?: boolean }) {
   const total = rows.reduce((sum, row) => sum + row.amount_eur, 0);
   return (
     <div className="synq-card divide-y divide-white/10 px-4">
       {rows.map((row) => (
-        <div key={row.club_id} className="flex items-center justify-between gap-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate font-medium text-white">{row.name}</p>
-            <p className="text-sm text-synq-muted">{row.active_players} activos × {euros.format(row.rate_eur)}</p>
+        <div key={row.club_id}>
+          <div className="flex items-center justify-between gap-4 py-3">
+            <div className="min-w-0">
+              <p className="truncate font-medium text-white">{row.name}</p>
+              <p className="text-sm text-synq-muted">
+                {row.active_players} activos × {euros.format(row.rate_eur)}
+                {row.cap_eur === null ? '' : ` · Tope ${euros.format(row.cap_eur)}`}
+              </p>
+            </div>
+            <p className="shrink-0 font-semibold tabular-nums text-white">{row.free ? 'Año gratuito' : euros.format(row.amount_eur)}</p>
           </div>
-          <p className="shrink-0 font-semibold tabular-nums text-white">{row.free ? 'Año gratuito' : euros.format(row.amount_eur)}</p>
+          {editable ? <ClubPriceForm clubId={row.club_id} rate={row.rate_eur} cap={row.cap_eur} /> : null}
         </div>
       ))}
       <div className="flex justify-between py-3 font-semibold text-white">
@@ -44,7 +51,7 @@ export default async function BillingPage() {
 
       <section className="mt-8 space-y-4">
         <h2 className="text-lg font-semibold text-white">Hoy</h2>
-        {billing.current.length ? <UsageList rows={billing.current} /> : <p className="text-sm text-synq-muted">Todavía no hay clubes.</p>}
+        {billing.current.length ? <UsageList rows={billing.current} editable /> : <p className="text-sm text-synq-muted">Todavía no hay clubes.</p>}
         {billing.current.length ? (
           <div className="flex flex-wrap gap-3">
             {pending.map((month) => <CloseMonthForm key={month} month={month} label={monthLabel(month)} />)}

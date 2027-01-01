@@ -11,9 +11,9 @@ export async function GET(request: Request) {
   const closed = billing.closed.find((row) => row.month === month);
   if (!closed) return new Response('Mes sin cerrar', { status: 404 });
   const lines = [
-    'Mes;Club;Jugadores activos;Tarifa (EUR);Importe sin impuestos (EUR);Año gratuito',
+    'Mes;Club;Jugadores activos;Tarifa (EUR);Tope (EUR);Importe sin impuestos (EUR);Año gratuito',
     ...closed.rows.map((row) =>
-      [month.slice(0, 7), text(row.name), row.active_players, number(row.rate_eur), number(row.amount_eur), row.free ? 'Sí' : 'No'].join(';')
+      [month.slice(0, 7), text(row.name), row.active_players, number(row.rate_eur), row.cap_eur === null ? '' : number(row.cap_eur), number(row.amount_eur), row.free ? 'Sí' : 'No'].join(';')
     ),
   ];
   return new Response(`\uFEFF${lines.join('\r\n')}\r\n`, {

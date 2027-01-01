@@ -121,6 +121,7 @@ select pg_temp.ok((select score_home = 5 and score_away = 1 from public.synq_eve
 select pg_temp.ok(pg_temp.try($q$insert into public.synq_registration_forms (club_id, title, open) values ('c0000000-0000-0000-0000-000000000001', 'Temporada', true)$q$) = -1, 'no se abre la inscripción sin texto de privacidad');
 select pg_temp.ok(pg_temp.try($q$insert into public.synq_registrations (club_id, first_name, last_name, birth_date, sport, is_minor, contact_first_name, contact_last_name, contact_email, contact_phone, privacy_text) values ('c0000000-0000-0000-0000-000000000001', 'A', 'B', '2015-01-01', 'football', true, 'C', 'D', 'c@d.test', '600000000', 'x')$q$) = -1, 'las inscripciones solo entran por el servidor');
 select pg_temp.ok(pg_temp.try($q$select * from public.synq_club_usage()$q$) = -1, 'el club no consulta el uso de los demás');
+select pg_temp.ok(pg_temp.try($q$update public.synq_clubs set synq_monthly_cap_eur = 1 where slug = 'uno'$q$) = -1, 'el club no cambia su tope');
 select pg_temp.ok(pg_temp.try($q$insert into public.synq_monthly_usage (club_id, month, active_players, rate_eur, amount_eur, free) values ('c0000000-0000-0000-0000-000000000001', '2027-01-01', 0, 0, 0, true)$q$) = -1, 'el club no escribe su recuento');
 
 select pg_temp.login('a0000000-0000-0000-0000-000000000003');
@@ -136,5 +137,7 @@ select pg_temp.ok(pg_temp.try($q$select public.synq_respond_event('e0000000-0000
 
 reset role; set local role service_role;
 select pg_temp.ok((select active_players from public.synq_club_usage() where name = 'Uno') = 2, 'solo cuentan los jugadores activos');
+select pg_temp.ok(pg_temp.try($q$update public.synq_clubs set synq_monthly_cap_eur = 20 where slug = 'uno'$q$) = 1, 'SynqAI fija el tope');
+select pg_temp.ok((select cap_eur from public.synq_club_usage() where name = 'Uno') = 20, 'el recuento lleva el tope');
 
 rollback;

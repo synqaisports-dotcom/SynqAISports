@@ -10,7 +10,7 @@ import { loadClubEvents, loadTimeZone } from '@/lib/club-day-data';
 import { eventTitle } from '@/lib/club-events';
 import { clubDayLabel, clubHour } from '@/lib/club-time';
 import { createClient } from '@/lib/supabase/server';
-import { countActivePlayers, getStaffContext } from '@/lib/portal';
+import { clubPrice, countActivePlayers, getStaffContext } from '@/lib/portal';
 import { redirect } from 'next/navigation';
 import { PageContainer } from '@/components/portal/PageContainer';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,6 +32,7 @@ export default async function PortalHomePage() {
     ? 'Founding — año 1 sin cuota'
     : 'Club socio';
 
+  const price = clubPrice(ctx.club);
   const kpis = [
     {
       label: 'Jugadores activos',
@@ -47,8 +48,8 @@ export default async function PortalHomePage() {
     },
     {
       label: 'Tarifa SynqAI',
-      value: `${Number(ctx.club.synq_rate_per_user_eur).toFixed(2).replace('.', ',')} €`,
-      hint: 'Por jugador activo y mes',
+      value: price.rate,
+      hint: price.cap ? `Por jugador y mes, máximo ${price.cap}` : 'Por jugador activo y mes',
       icon: Smartphone,
     },
     {

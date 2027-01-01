@@ -111,11 +111,34 @@ create table public.synq_registrations (
 create index synq_registrations_club_idx on public.synq_registrations (club_id, created_at desc);
 
 /* Foto fija del mes para que SynqAI facture al club. La escribe solo el servidor. */
+/* Máximo que paga el club al mes. Nulo: sin tope. */
+alter table public.synq_clubs add column synq_monthly_cap_eur numeric(7, 2)
+  check (synq_monthly_cap_eur > 0);
+
+create or replace function public.synq_clubs_guard_commercial()
+returns trigger
+language plpgsql
+as $$
+begin
+  if current_user in ('authenticated', 'anon') and (
+    new.synq_rate_per_user_eur is distinct from old.synq_rate_per_user_eur
+    or new.synq_monthly_cap_eur is distinct from old.synq_monthly_cap_eur
+    or new.is_founding is distinct from old.is_founding
+    or new.founding_until is distinct from old.founding_until
+    or new.slug is distinct from old.slug
+  ) then
+    raise exception 'commercial_fields_locked' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
 create table public.synq_monthly_usage (
   club_id uuid not null references public.synq_clubs (id) on delete cascade,
   month date not null check (extract(day from month) = 1),
   active_players integer not null,
   rate_eur numeric(4, 2) not null,
+  cap_eur numeric(7, 2),
   amount_eur numeric(10, 2) not null,
   free boolean not null,
   closed_at timestamptz not null default now(),
@@ -334,7 +357,7 @@ $$;
 -- ---------------------------------------------------------------------------
 create or replace function public.synq_club_usage()
 returns table (
-  club_id uuid, name text, active_players bigint, rate_eur numeric, founding_until timestamptz, is_founding boolean
+  club_id uuid, name text, active_players bigint, rate_eur numeric, cap_eur numeric, founding_until timestamptz, is_founding boolean
 )
 language sql
 stable
@@ -342,7 +365,7 @@ security definer
 set search_path = public
 as $$
   select c.id, c.name, count(p.id) filter (where p.active), c.synq_rate_per_user_eur,
-    c.founding_until, c.is_founding
+    c.synq_monthly_cap_eur, c.founding_until, c.is_founding
   from public.synq_clubs c
   left join public.synq_players p on p.club_id = c.id
   group by c.id

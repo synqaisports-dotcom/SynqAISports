@@ -37,9 +37,23 @@ Mismas migraciones en ambos; solo cambian las claves.
 
 ---
 
-## 2. Ejecutar el esquema (29 migraciones)
+## 2. Ejecutar el esquema
 
-### Opción A — Un solo pegado (recomendado)
+### Opción A — Script (recomendado)
+
+```bash
+SYNQ_DB_URL='cadena de conexión' scripts/apply-migrations.sh
+```
+
+La cadena está en Supabase → **Connect** → **Session pooler**. El script aplica lo que falte y apunta lo que ya está, así que sirve también para las siguientes versiones.
+
+Si la base ya tenía el esquema antes de usar el script, la primera vez indica desde qué migración faltan:
+
+```bash
+SYNQ_DB_URL='cadena de conexión' scripts/apply-migrations.sh --desde 20270101100000
+```
+
+### Opción B — Un solo pegado
 
 En tu máquina, en la raíz del repo:
 
@@ -52,10 +66,6 @@ Se genera `supabase/.bundle/full_schema.sql`.
 En Supabase → **SQL Editor** → **New query** → pega todo el archivo → **Run**.
 
 Si algo falla, copia el error: suele ser porque el proyecto no estaba vacío o ya se ejecutó parte del esquema.
-
-### Opción B — Archivo por archivo
-
-Ejecuta en orden alfabético todo lo que hay en `supabase/migrations/` (29 archivos). Lista completa en `supabase/README.md`.
 
 ---
 

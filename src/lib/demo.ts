@@ -48,6 +48,7 @@ export function staticDemoStaffContext(): StaffContext {
       players_count: 80,
       family_fee_annual_eur: 12,
       synq_rate_per_user_eur: 0.5,
+      synq_monthly_cap_eur: null,
       invite_code: 'DEMO2026',
       is_founding: true,
       founding_until: null,

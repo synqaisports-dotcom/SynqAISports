@@ -4,7 +4,7 @@ import { InviteCodePanel } from '@/components/portal/InviteCodePanel';
 import { StaffAccessPanel } from '@/components/portal/StaffAccessPanel';
 import { TimeZoneForm } from '@/components/dia/TimeZoneForm';
 import { loadTimeZone } from '@/lib/club-day-data';
-import { countActivePlayers } from '@/lib/portal';
+import { clubPrice, countActivePlayers } from '@/lib/portal';
 import { createClient } from '@/lib/supabase/server';
 import { getStaffContext } from '@/lib/portal';
 import { redirect } from 'next/navigation';
@@ -18,6 +18,7 @@ export default async function PortalConfigPage() {
     loadTimeZone(ctx.club.id),
     countActivePlayers(supabase, ctx.club.id),
   ]);
+  const price = clubPrice(ctx.club);
   const access = canManageAccess ? await loadStaffAccess(ctx.club.id) : [];
 
   return (
@@ -40,7 +41,7 @@ export default async function PortalConfigPage() {
       <div className="mt-10 rounded-2xl border border-white/5 bg-synq-slate/30 p-5 text-sm text-synq-muted">
         <p className="font-medium text-white">Lo que paga el club a SynqAI</p>
         <p className="mt-2">
-          <strong className="text-white">{Number(ctx.club.synq_rate_per_user_eur).toFixed(2).replace('.', ',')} €</strong> por jugador activo y mes. Hoy
+          <strong className="text-white">{price.rate}</strong> por jugador activo y mes{price.cap ? `, con un máximo de ${price.cap} al mes` : ''}. Hoy
           tienes <strong className="text-white">{activePlayers}</strong> activos.
         </p>
         <p className="mt-2">
