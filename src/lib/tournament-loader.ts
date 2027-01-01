@@ -1,6 +1,8 @@
 import { getDemoTournamentBundle, getDemoTournamentsStore } from '@/lib/demo-tournaments-store';
 import { isDemoActive } from '@/lib/demo';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import {
   TOURNAMENT_SELECT,
@@ -81,6 +83,27 @@ export function serializeTournamentBundle(bundle: TournamentBundle): TournamentB
   return JSON.parse(JSON.stringify(bundle)) as TournamentBundle;
 }
 
+/** Quita contactos, plantillas, enlaces privados y entradas antes de enviar el torneo a la web pública. */
+export function publicTournamentBundle(bundle: TournamentBundle): TournamentBundle {
+  return {
+    ...bundle,
+    tournament: { ...bundle.tournament, revenue_estimates_json: {}, registration_config_json: {} },
+    teams: bundle.teams.map((team) => ({
+      ...team,
+      contact_name: null,
+      contact_email: null,
+      contact_phone: null,
+      invite_token: null,
+      squad_json: [],
+      notes: null,
+    })),
+    matches: bundle.matches.map((match) => ({ ...match, mesa_token: null, mesa_token_expires_at: null })),
+    sponsors: bundle.sponsors.map((sponsor) => ({ ...sponsor, notes: null })),
+    dossiers: [],
+    tickets: [],
+  };
+}
+
 export async function loadTournamentBundleFromStore(tournamentId: string): Promise<TournamentBundle | null> {
   const demo = demoBundleById(tournamentId);
   if (demo) return demo;
@@ -92,8 +115,14 @@ export async function loadTournamentBundleFromStore(tournamentId: string): Promi
 
   if (!isSupabaseConfigured()) return null;
 
+  return loadStoredBundle(await createClient(), tournamentId);
+}
+
+async function loadStoredBundle(
+  supabase: SupabaseClient,
+  tournamentId: string
+): Promise<TournamentBundle | null> {
   try {
-    const supabase = await createClient();
     const { data: tournament } = await supabase
       .from('synq_tournaments')
       .select(TOURNAMENT_SELECT)
@@ -145,10 +174,17 @@ export async function loadPublicTournamentBySlug(slug: string): Promise<Tourname
   if (!isSupabaseConfigured()) return demo;
 
   try {
-    const supabase = await createClient();
-    const { data } = await supabase.from('synq_tournaments').select('id').eq('slug', normalized).maybeSingle();
+    const service = createServiceClient();
+    if (!service) return demo;
+    const { data } = await service
+      .from('synq_tournaments')
+      .select('id')
+      .eq('slug', normalized)
+      .eq('public_enabled', true)
+      .neq('status', 'draft')
+      .maybeSingle();
     if (!data) return demo;
-    return loadTournamentBundleFromStore(String(data.id));
+    return loadStoredBundle(service, String(data.id));
   } catch (error) {
     console.error('[torneos] loadPublicTournamentBySlug:', error);
     return demo;

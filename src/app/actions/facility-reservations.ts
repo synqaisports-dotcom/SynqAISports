@@ -76,6 +76,44 @@ export async function loadFamilyReservations(
   return all.filter((reservation) => playerIds.includes(reservation.player_id));
 }
 
+export async function loadBusySlots(clubId: string, facilityIds: string[]): Promise<FacilityReservation[]> {
+  const anonymous = (facilityId: string, slot: { start_at: string; end_at: string; status: string }, index: number) =>
+    ({
+      id: `busy-${facilityId}-${index}`,
+      club_id: clubId,
+      facility_id: facilityId,
+      player_id: '',
+      player_name: '',
+      booked_by_family_account_id: null,
+      booked_by_family_name: null,
+      booked_by_staff_user_id: null,
+      start_at: slot.start_at,
+      end_at: slot.end_at,
+      status: slot.status as ReservationStatus,
+      booking_source: 'portal',
+      notes: null,
+      reviewed_at: null,
+      created_at: slot.start_at,
+    }) satisfies FacilityReservation;
+
+  if (await isDemoActive()) {
+    return getDemoReservations()
+      .filter((item) => facilityIds.includes(item.facility_id))
+      .map((item, index) => anonymous(item.facility_id, item, index));
+  }
+
+  const supabase = await createClient();
+  const lists = await Promise.all(
+    facilityIds.map(async (facilityId) => {
+      const { data } = await supabase.rpc('synq_facility_busy', { target: facilityId });
+      return ((data ?? []) as { start_at: string; end_at: string; status: string }[]).map((slot, index) =>
+        anonymous(facilityId, slot, index)
+      );
+    })
+  );
+  return lists.flat();
+}
+
 async function insertReservationRecord(input: {
   clubId: string;
   facilityId: string;
@@ -133,6 +171,7 @@ async function insertReservationRecord(input: {
     .single();
 
   if (error) {
+    if (error.message.includes('slot_full')) return { ok: false, message: 'full' };
     console.error('insertReservationRecord', error);
     return { ok: false, message: 'error' };
   }

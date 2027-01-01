@@ -1,4 +1,6 @@
+import { loadStaffAccess } from '@/app/actions/staff-access';
 import { InviteCodePanel } from '@/components/portal/InviteCodePanel';
+import { StaffAccessPanel } from '@/components/portal/StaffAccessPanel';
 import { createClient } from '@/lib/supabase/server';
 import { getStaffContext } from '@/lib/portal';
 import { redirect } from 'next/navigation';
@@ -7,6 +9,8 @@ export default async function PortalConfigPage() {
   const supabase = await createClient();
   const ctx = await getStaffContext(supabase);
   if (!ctx) redirect('/login');
+  const canManageAccess = ctx.role === 'admin' || ctx.role === 'president';
+  const access = canManageAccess ? await loadStaffAccess(ctx.club.id) : [];
 
   return (
     <div>
@@ -21,6 +25,8 @@ export default async function PortalConfigPage() {
           inviteCode={ctx.club.invite_code}
         />
       </div>
+
+      {canManageAccess ? <StaffAccessPanel rows={access} /> : null}
 
       <div className="mt-10 rounded-2xl border border-white/5 bg-synq-slate/30 p-5 text-sm text-synq-muted">
         <p className="font-medium text-white">Cuota digital de referencia</p>

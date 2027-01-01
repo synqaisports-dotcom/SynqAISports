@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { isDemoActive } from '@/lib/demo';
 import {
@@ -7,7 +8,6 @@ import {
   staticDemoFamilyContext,
 } from '@/lib/family-accounts';
 
-const CLUB_SELECT = 'id, name, slug, logo_url, invite_code';
 
 export async function getFamilyContext(): Promise<FamilyContext | null> {
   if (await isDemoActive()) {
@@ -28,12 +28,14 @@ export async function getFamilyContext(): Promise<FamilyContext | null> {
     )
     .eq('user_id', user.id)
     .eq('status', 'active')
+    .order('activated_at', { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (!account) return null;
 
   const [{ data: club }, { data: links }] = await Promise.all([
-    supabase.from('synq_clubs').select(CLUB_SELECT).eq('id', account.club_id).maybeSingle(),
+    supabase.rpc('synq_family_club', { target: account.club_id }).maybeSingle<FamilyContext['club']>(),
     supabase
       .from('synq_family_player_links')
       .select('player_id, relationship, synq_players(id, display_name, is_minor, synq_teams(name))')
@@ -75,36 +77,15 @@ export async function getFamilyContext(): Promise<FamilyContext | null> {
       name: club.name,
       slug: club.slug,
       logo_url: club.logo_url,
-      invite_code: club.invite_code,
     },
     players,
   };
 }
 
-export async function activateFamilyAccountForUser(userId: string, email: string): Promise<void> {
-  if (await isDemoActive()) return;
-
-  const supabase = await createClient();
-  const normalizedEmail = email.trim().toLowerCase();
-
-  const { data: account } = await supabase
-    .from('synq_family_accounts')
-    .select('id, status')
-    .eq('email', normalizedEmail)
-    .in('status', ['invited', 'active'])
-    .maybeSingle();
-
-  if (!account) return;
-
-  await supabase
-    .from('synq_family_accounts')
-    .update({
-      user_id: userId,
-      status: 'active',
-      activated_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', account.id);
+/** Activa las invitaciones del email verificado. Un director también puede ser padre. */
+export async function activateFamilyAccounts(supabase: SupabaseClient): Promise<void> {
+  const { error } = await supabase.rpc('synq_activate_family_accounts');
+  if (error) console.error('activateFamilyAccounts', error);
 }
 
 export function isStaffAlsoFamilyDemo(): boolean {

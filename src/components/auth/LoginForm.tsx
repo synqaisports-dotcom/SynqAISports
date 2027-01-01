@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { safeNextPath } from '@/lib/safe-next';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { Dictionary } from '@/lib/i18n/dictionaries';
@@ -12,10 +13,11 @@ type Props = { dict: Dictionary };
 export function LoginForm({ dict }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get('next') ?? '/portal';
+  const next = safeNextPath(searchParams.get('next'), '/portal');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
   if (!isSupabaseConfigured()) {
@@ -37,6 +39,7 @@ export function LoginForm({ dict }: Props) {
         setError(dict.login.error);
         return;
       }
+      await fetch('/demo/salir', { method: 'POST' });
       router.push(next);
       router.refresh();
     } catch {
@@ -44,6 +47,19 @@ export function LoginForm({ dict }: Props) {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleReset() {
+    setError('');
+    setNotice('');
+    if (!email.includes('@')) {
+      setError('Escribe tu email arriba y vuelve a pulsar.');
+      return;
+    }
+    await createClient().auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/callback?next=/cuenta/clave`,
+    });
+    setNotice('Si tu email tiene acceso, recibirás un enlace para crear una contraseña nueva.');
   }
 
   return (
@@ -69,12 +85,20 @@ export function LoginForm({ dict }: Props) {
         />
       </div>
       {error && <p className="text-sm text-red-400">{error}</p>}
+      {notice && <p className="text-sm text-emerald-300">{notice}</p>}
       <button
         type="submit"
         disabled={loading}
         className="w-full rounded-full bg-synq-pitch py-3 text-sm font-semibold text-white hover:bg-synq-accent disabled:opacity-50"
       >
         {loading ? '…' : dict.login.submit}
+      </button>
+      <button
+        type="button"
+        onClick={handleReset}
+        className="block w-full text-center text-sm text-synq-muted hover:text-white"
+      >
+        He olvidado mi contraseña
       </button>
       <Link href="/" className="block text-center text-sm text-synq-muted hover:text-white">
         {dict.login.back}

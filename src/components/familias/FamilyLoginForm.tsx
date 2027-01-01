@@ -5,7 +5,6 @@ import { requestFamilyMagicLink } from '@/app/actions/family-accounts';
 
 const MESSAGES: Record<string, string> = {
   validation: 'Introduce un email válido.',
-  not_found: 'Este email no está registrado en el club. Pide al club que te invite.',
   error: 'No se pudo enviar el enlace. Inténtalo de nuevo.',
 };
 
@@ -32,7 +31,7 @@ export function FamilyLoginForm() {
       setError(MESSAGES[result.message ?? 'error'] ?? MESSAGES.error);
       return;
     }
-    setMessage('Te hemos enviado un enlace de acceso a tu email.');
+    setMessage('Si tu email está registrado en el club, recibirás un enlace de acceso en unos minutos.');
   }
 
   return (
